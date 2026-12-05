@@ -114,6 +114,20 @@ class AnswerTests(unittest.TestCase):
         self.assertIn("T3 2026", export.excerpt)
         self.assertTrue(export.resource_id)
 
+    def test_comparison_respects_explicit_paper_spec_even_with_matching_retrieved_cards(self):
+        for spec in ("A3", "A4 de 75 g/m²", "A4 cu 250 coli/top"):
+            with self.subTest(spec=spec):
+                result = answer_question(f"Compară prețul pe top pentru hârtie {spec}.", self.cards, intent="auto")
+                self.assertEqual(result.status, "needs_clarification")
+                self.assertIn("specificațiilor cerute", result.explanation)
+                self.assertFalse(result.highlights)
+
+        result = answer_question(
+            "Compară prețul pe top pentru A4 de 80 g/m² cu 500 de coli pe top.", self.cards, intent="auto"
+        )
+        self.assertEqual(result.status, "ok")
+        self.assertEqual(result.highlights[0].id, "comparison.unit_price")
+
     def test_explicit_missing_reference_cannot_be_substituted(self):
         result = answer_question(
             "Compară DA00000000 cu DA40892403 la prețul pe top.", self.cards, intent="auto"

@@ -38,6 +38,7 @@ answer = answer_question(question, retrieved_cards, intent="auto")
 | Caz de integrat | Rezultat așteptat |
 |---|---|
 | „Care a avut prețul mai mic pe top?” pe ambele fișe | `ok`, diferență de 0,25 lei/top și citări atât pentru prețurile unitare, cât și pentru cele două totaluri. |
+| Comparație de hârtie de 75 g/m² când fișele confirmă 80 g/m² | `needs_clarification`, fără a afirma care achiziție este mai ieftină. |
 | Cerere pentru un DA absent din rezultatele căutării | `no_match` cu referința lipsă, fără valori atribuite unui alt DA. |
 | Preț unitar cerut pentru o fișă care are doar dovada din export | `insufficient_evidence`, cu valoarea totală disponibilă în detalii. |
 | „Prețul pe top include TVA?” | `insufficient_evidence`. Fișele pilotului nu confirmă tratamentul TVA. |
@@ -81,17 +82,11 @@ Varianta Qwen testată a fost importată local sub numele `seap-qwen3.5:4b`. La 
 
 ### Rulare cu modelul deja pregătit pe laptopul de demo
 
-Din rădăcina repo-ului, pornește serverul dacă portul local 11438 nu este deja activ.
+Rulează din rădăcina repo-ului:
 
 ```bash
-OLLAMA_NO_CLOUD=1 LLAMA_ARG_DEVICE=none OLLAMA_HOST=127.0.0.1:11438 \
-  OLLAMA_MODELS="$(cd .. && pwd)/seap-local-models" \
-  /Applications/Ollama.app/Contents/Resources/ollama serve
+bash rag/run_local_demo.sh
+bash rag/run_local_demo.sh 'Cât a costat un top în DA40737840?'
 ```
 
-În alt terminal, din rădăcina repo-ului:
-
-```bash
-python3 -m rag 'Care a avut prețul mai mic pe top și ce explică diferența dintre totaluri?' \
-  --demo --ollama seap-qwen3.5:4b --ollama-port 11438 --ollama-cpu
-```
+Scriptul folosește modelul `seap-qwen3.5:4b` din folderul local `../seap-local-models`. Dacă portul 11438 este liber, pornește Ollama nativ, așteaptă să răspundă și închide procesul pornit de script după întrebare. Dacă Ollama rulează deja pe port, îl folosește. Modelul rulează pe CPU în configurația verificată. Demo-ul afișează răspunsul determinist dacă serviciul lipsește. Pentru o altă configurație locală, folosește `SEAP_OLLAMA_MODELS`, `SEAP_OLLAMA_MODEL` și `SEAP_OLLAMA_PORT`.

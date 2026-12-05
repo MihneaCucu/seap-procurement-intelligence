@@ -16,6 +16,7 @@ class Question:
     references: tuple[str, ...]
     intent: Intent
     issue: tuple[Literal["insufficient_evidence", "needs_clarification"], str] | None = None
+    paper_spec: tuple[str | None, int | None, int | None] = (None, None, None)
 
 
 def interpret(question: str, intent: Intent) -> Question:
@@ -28,8 +29,16 @@ def interpret(question: str, intent: Intent) -> Question:
             intent,
             ("insufficient_evidence", "Fișele pilotului nu confirmă regimul TVA al prețurilor afișate."),
         )
+    format_match = re.search(r"\ba[0-6]\b", words)
+    weight_match = re.search(r"\b([0-9]+)\s*(?:g|gr|gsm)(?:\s*/\s*m(?:2|²|p))?\b", words)
+    pack_match = re.search(r"\b([0-9]+)\s*(?:de\s+)?(?:coli|foi)\s*(?:/|pe\s+|per\s+)\s*top\b", words)
+    paper_spec = (
+        format_match[0].upper() if format_match else None,
+        int(weight_match[1]) if weight_match else None,
+        int(pack_match[1]) if pack_match else None,
+    )
     if intent != "auto":
-        return Question(references, intent)
+        return Question(references, intent, paper_spec=paper_spec)
 
     unit = re.search(r"\b(?:pe top|per top|ron/top|lei/top|unui top|un top|unitar\w*|pe unitate)\b", words)
     total = re.search(r"\b(?:total\w*|suma|valoarea achizitiei)\b", words)
@@ -41,7 +50,7 @@ def interpret(question: str, intent: Intent) -> Question:
 
     if comparison:
         if unit and not catalog:
-            return Question(references, "compare")
+            return Question(references, "compare", paper_spec=paper_spec)
         return Question(
             references,
             "auto",

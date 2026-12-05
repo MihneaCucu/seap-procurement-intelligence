@@ -173,7 +173,9 @@ def _row_facts(card: _Card) -> list[Fact]:
     return facts
 
 
-def _comparison(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
+def _comparison(
+    cards: tuple[_Card, ...], requested_spec: tuple[str | None, int | None, int | None]
+) -> tuple[Status, str, list[Fact]]:
     rows = tuple(card.row for card in cards)
     if len(rows) < 2:
         return "insufficient_evidence", "Comparația necesită cel puțin două achiziții.", []
@@ -184,6 +186,12 @@ def _comparison(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
         return "insufficient_evidence", "Formatul, gramajul și ambalajul trebuie confirmate pentru fiecare fișă.", []
     if len({card.paper_spec for card in cards}) > 1:
         return "needs_clarification", "Alege fișe cu același format, gramaj și ambalaj.", []
+    if any(
+        expected is not None and actual != expected
+        for card in cards
+        for expected, actual in zip(requested_spec, card.paper_spec)
+    ):
+        return "needs_clarification", "Fișele recuperate nu corespund specificațiilor cerute în întrebare.", []
     if any(card.paper_spec[0] != "A4" for card in cards):
         return "needs_clarification", "Alege fișe cu hârtie în format A4.", []
     if any(row.currency != "RON" or row.unit != "top" for row in rows):
@@ -282,7 +290,7 @@ def answer_question(
     if request.issue:
         status, explanation = request.issue
     elif request.intent == "compare":
-        status, explanation, highlights = _comparison(cards)
+        status, explanation, highlights = _comparison(cards, request.paper_spec)
         facts = highlights + facts
     elif field:
         highlights = [fact for fact in facts if fact.id.endswith(f".{field}")]
