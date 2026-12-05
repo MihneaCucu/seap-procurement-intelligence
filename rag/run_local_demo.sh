@@ -6,7 +6,7 @@ repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_dir"
 port=${SEAP_OLLAMA_PORT:-11438}
 models=${SEAP_OLLAMA_MODELS:-"$repo_dir/../seap-local-models"}
-model=${SEAP_OLLAMA_MODEL:-seap-qwen3.5:4b}
+model=${SEAP_OLLAMA_MODEL:-seap-gemma4:e4b-it-q4_K_M}
 question=${1:-'Care a avut prețul mai mic pe top și ce explică diferența dintre totaluri?'}
 if (( $# > 1 )); then
     printf 'Utilizare: bash rag/run_local_demo.sh ["întrebare"]\n' >&2

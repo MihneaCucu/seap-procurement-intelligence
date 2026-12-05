@@ -54,7 +54,7 @@ Verificați aceste cazuri din interfață când corpusul și căutarea echipei s
 Folosiți [Ollama](https://ollama.com/download) pe calculatorul de prezentare. Cu serverul local pornit, descărcați modelul o singură dată. Demo-ul local folosește API-ul de pe `127.0.0.1`.
 
 ```bash
-ollama pull qwen3.5:4b
+ollama pull gemma4:e4b-it-q4_K_M
 python3 -m rag 'Care a avut prețul mai mic pe top și ce explică diferența dintre totaluri?' --demo --ollama
 ```
 
@@ -69,19 +69,9 @@ answer = answer_question(
 )
 ```
 
-Testul local de selecție poate fi repetat cu `python3 -m rag.benchmark_local llama3.2:3b qwen3.5:4b`. Folosește șase întrebări și măsoară dacă modelul a ales faptul de referință, înainte de prioritizarea făcută în Python.
+Alegerea curentă este **Gemma 4 E4B (Q4_K_M)**. Din finala cu 16 întrebări, modelul a ales faptul corect primul de 13 ori și a inclus faptul corect în selecție de 15 ori. [Metoda și rezultatele pe toate modelele](BENCHMARK.md)
 
-### Alegerea modelului
-
-Am măsurat selecția brută pe 6 întrebări în română, pe un Apple M5 Pro cu 24 GB, folosind CPU, context de 4.096 și temperatură zero. Timpul median include cererea inițială care încarcă modelul. Rezultatele acoperă cele două fișe comparabile din demo.
-
-| Model | Fapt corect pe locul 1 | Fapt corect în primele 3 | Selecții valide | Timp median |
-|---|---:|---:|---:|---:|
-| Qwen3.5 4B, GGUF Q4_K_M | **5/6** | **6/6** | 6/6 | 3,17 s |
-| Mistral NeMo | 4/6 | 5/6 | 6/6 | 6,48 s |
-| Llama 3.2 3B | 1/6 | 3/6 | 6/6 | 1,90 s |
-
-Varianta Qwen testată a fost importată local sub numele `seap-qwen3.5:4b`. La întrebarea despre costul unui top din DA40953191 a pus calculul totalului înaintea faptului cu prețul de vânzare. Calculul conținea prețul corect, iar răspunsul determinist a afișat explicit prețul pe top.
+Pentru rularea fără model, folosește aceeași comandă fără `--ollama`.
 
 ### Rulare cu modelul deja pregătit pe laptopul de demo
 
@@ -92,4 +82,4 @@ bash rag/run_local_demo.sh
 bash rag/run_local_demo.sh 'Cât a costat un top în DA40737840?'
 ```
 
-Scriptul folosește modelul `seap-qwen3.5:4b` din folderul local `../seap-local-models`. Dacă portul 11438 este liber, pornește Ollama nativ, așteaptă să răspundă și închide procesul pornit de script după întrebare. Dacă Ollama rulează deja pe port, îl folosește. Modelul rulează pe CPU în configurația verificată. Demo-ul afișează răspunsul determinist dacă serviciul lipsește. Pentru o altă configurație locală, folosește `SEAP_OLLAMA_MODELS`, `SEAP_OLLAMA_MODEL` și `SEAP_OLLAMA_PORT`.
+Scriptul folosește modelul `seap-gemma4:e4b-it-q4_K_M` din folderul local `../seap-local-models`. Dacă portul 11438 este liber, pornește Ollama nativ, așteaptă să răspundă și închide procesul pornit de script după întrebare. Dacă Ollama rulează deja pe port, îl folosește. Modelul rulează pe CPU în configurația verificată. Demo-ul afișează răspunsul determinist dacă serviciul lipsește. Pentru o altă configurație locală, folosește `SEAP_OLLAMA_MODELS`, `SEAP_OLLAMA_MODEL` și `SEAP_OLLAMA_PORT`.

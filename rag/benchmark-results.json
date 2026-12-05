@@ -1,0 +1,2350 @@
+{
+  "runtime": {
+    "ollama_version": "0.40.16",
+    "hardware": "Apple M5 Pro, 24 GB",
+    "cpu_only": true,
+    "temperature": 0,
+    "context_tokens": 4096
+  },
+  "screening": [
+    {
+      "model": "seap-eval-gemma4-e4b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 8,
+      "top3": 8,
+      "median_seconds": 2.779,
+      "p95_seconds": 5.907,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 7.557,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.sale_unit_price",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.844,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.755,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 2.75,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 2.789,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.quantity",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 2.698,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 2.769,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 2.839,
+          "error": null
+        }
+      ],
+      "display_name": "Gemma 4 E4B",
+      "ollama_tag": "gemma4:e4b-it-q4_K_M",
+      "ollama_manifest_digest": "5e04664a36c4bc2fa10b4f14b58a0abd30f7306ff0fb0764beb7335cc2ce5d78",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 5592104249
+    },
+    {
+      "model": "seap-qwen3.5:4b",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 8,
+      "top3": 8,
+      "median_seconds": 3.306,
+      "p95_seconds": 5.201,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 6.177,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 3.246,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 3.257,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "DA40953191.quantity",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 3.269,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.297,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.quantity",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 3.314,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "comparison.DA40953191.total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.387,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "DA40892403.amount_total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 3.388,
+          "error": null
+        }
+      ],
+      "display_name": "Qwen3.5 4B",
+      "ollama_tag": "qwen3.5:4b-q4_K_M",
+      "ollama_manifest_digest": "2dd7f527c5187f85d301f4700e39f7a09ace7e8d3107223bea96bc9230fa0cc6",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2648593333
+    },
+    {
+      "model": "seap-eval-qwen3-4b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 7,
+      "top3": 8,
+      "median_seconds": 3.602,
+      "p95_seconds": 5.6,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "comparison.unit_price",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 6.407,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 3.379,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40953191.quantity",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.555,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.649,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "DA40953191.sale_unit_price",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 3.677,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.quantity",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 4.102,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 3.493,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total"
+          ],
+          "seconds": 3.378,
+          "error": null
+        }
+      ],
+      "display_name": "Qwen3 4B Instruct 2507",
+      "ollama_tag": "qwen3:4b-instruct-2507-q4_K_M",
+      "ollama_manifest_digest": "008a3086769a6028ca9e97ccf56ce4ffd3a5bfe2bdc9d28fd21548876ee28970",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2497293803
+    },
+    {
+      "model": "seap-eval-ministral3-3b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 7,
+      "top3": 7,
+      "median_seconds": 2.956,
+      "p95_seconds": 4.588,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 5.411,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 3.059,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 3.028,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.937,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 2.875,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 2.963,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.949,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "DA40892403.amount_total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 2.89,
+          "error": null
+        }
+      ],
+      "display_name": "Ministral 3 3B",
+      "ollama_tag": "ministral-3:3b",
+      "ollama_manifest_digest": "e508bde450d95384b38c728509f3a380b24a0d5d1e6dce450517066ee45f361e",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2953840808
+    },
+    {
+      "model": "mistral-nemo:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 7,
+      "top3": 7,
+      "median_seconds": 7.706,
+      "p95_seconds": 12.244,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40953191.sale_unit_price",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 14.141,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 8.722,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 7.896,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "DA40953191.quantity",
+            "comparison.quantity"
+          ],
+          "seconds": 7.312,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "DA40953191.sale_unit_price",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 7.157,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40953191.amount_total",
+            "comparison.unit_price"
+          ],
+          "seconds": 8.197,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 7.321,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "DA40892403.amount_total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 7.516,
+          "error": null
+        }
+      ],
+      "display_name": "Mistral NeMo 12B",
+      "ollama_tag": "mistral-nemo:latest",
+      "ollama_manifest_digest": "cd9ebe3f682079062a4d9fc64c0fab39fcfff44a8cba602280bd976644e89e6c",
+      "quantization": "Q4_0",
+      "model_size_bytes": 7071714084
+    },
+    {
+      "model": "seap-eval-qwen35-9b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 6,
+      "top3": 8,
+      "median_seconds": 7.284,
+      "p95_seconds": 11.204,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40953191.sale_unit_price",
+            "comparison.unit_price"
+          ],
+          "seconds": 12.982,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 7.244,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "DA40892403.quantity",
+            "comparison.DA40953191.total",
+            "comparison.quantity"
+          ],
+          "seconds": 7.117,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "DA40953191.sale_unit_price",
+            "DA40953191.quantity"
+          ],
+          "seconds": 7.286,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "DA40953191.sale_unit_price",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 7.903,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 7.283,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "DA40953191.quantity",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 7.337,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "DA40892403.amount_total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 7.185,
+          "error": null
+        }
+      ],
+      "display_name": "Qwen3.5 9B",
+      "ollama_tag": "qwen3.5:9b-q4_K_M",
+      "ollama_manifest_digest": "e74ab67768998a65f668638af3a8bf2f9123c7a4e2270a68b711c69cc6214435",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 5629120718
+    },
+    {
+      "model": "seap-eval-granite42-3b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 6,
+      "top3": 7,
+      "median_seconds": 2.552,
+      "p95_seconds": 3.734,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price"
+          ],
+          "seconds": 4.355,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price",
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 2.58,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 2.566,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "DA40953191.quantity",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.538,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 2.373,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.quantity",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 2.58,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 2.417,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total"
+          ],
+          "seconds": 2.389,
+          "error": null
+        }
+      ],
+      "display_name": "Granite 4.2 3B",
+      "ollama_tag": "granite4.2:3b-q4_K_M",
+      "ollama_manifest_digest": "1238997eebadcf9c08a6263723811b8646ccd84e15e0b6fd884bfc53734649ae",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2244023965
+    },
+    {
+      "model": "seap-eval-granite42-8b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 5,
+      "top3": 8,
+      "median_seconds": 5.934,
+      "p95_seconds": 9.413,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 11.219,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 5.924,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.quantity",
+            "DA40892403.quantity"
+          ],
+          "seconds": 6.06,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 5.753,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.amount_total",
+            "DA40953191.quantity",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 5.944,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 6.022,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 5.854,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total"
+          ],
+          "seconds": 5.369,
+          "error": null
+        }
+      ],
+      "display_name": "Granite 4.2 8B",
+      "ollama_tag": "granite4.2:8b-q4_K_M",
+      "ollama_manifest_digest": "309f68ccc769230f073eeda9595820115319f260dad407720d247580bf118863",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 5347929757
+    },
+    {
+      "model": "seap-eval-gemma4-e2b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 5,
+      "top3": 6,
+      "median_seconds": 1.111,
+      "p95_seconds": 2.58,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 3.327,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 1.005,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 1.192,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 1.103,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 1.12,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.quantity",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 1.076,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 0.999,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "DA40892403.amount_total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 1.14,
+          "error": null
+        }
+      ],
+      "display_name": "Gemma 4 E2B",
+      "ollama_tag": "gemma4:e2b",
+      "ollama_manifest_digest": "a1b49758bfe3988583a8bee25379f19ad1699982965df40fe6388d2c2d9ea29b",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 3600322841
+    },
+    {
+      "model": "seap-eval-llama31-8b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 5,
+      "top3": 5,
+      "median_seconds": 5.082,
+      "p95_seconds": 8.484,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 10.272,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total",
+            "comparison.quantity"
+          ],
+          "seconds": 5.028,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "comparison.DA40892403.total",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 5.127,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.quantity",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 5.012,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "comparison.quantity"
+          ],
+          "seconds": 5.05,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total",
+            "comparison.quantity"
+          ],
+          "seconds": 5.162,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "comparison.quantity"
+          ],
+          "seconds": 5.081,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40892403.amount_total",
+            "DA40953191.amount_total",
+            "comparison.quantity"
+          ],
+          "seconds": 5.082,
+          "error": null
+        }
+      ],
+      "display_name": "Llama 3.1 8B",
+      "ollama_tag": "llama3.1:8b",
+      "ollama_manifest_digest": "0030e7fc0b45ea5b419d92f9adc9d103bb1a96886cd7e836361e257adf961047",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 4920753328
+    },
+    {
+      "model": "seap-eval-qwen35-2b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 4,
+      "top3": 4,
+      "median_seconds": 1.688,
+      "p95_seconds": 2.591,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 3.072,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 1.689,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "comparison.DA40953191.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 1.67,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "DA40953191.sale_unit_price",
+            "comparison.unit_price"
+          ],
+          "seconds": 1.67,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "DA40892403.catalog_unit_price",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 1.698,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.quantity",
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 1.675,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total",
+            "comparison.unit_price"
+          ],
+          "seconds": 1.692,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40892403.quantity",
+            "DA40892403.amount_total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 1.688,
+          "error": null
+        }
+      ],
+      "display_name": "Qwen3.5 2B",
+      "ollama_tag": "qwen3.5:2b-q4_K_M",
+      "ollama_manifest_digest": "4906238aa40d7e942507279b50d7c566529af7f3d2a33f2d46583d8543ec59f8",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 1274408590
+    },
+    {
+      "model": "seap-eval-ministral3-8b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 3,
+      "top3": 6,
+      "median_seconds": 6.844,
+      "p95_seconds": 12.382,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40953191.sale_unit_price",
+            "DA40737840.amount_total"
+          ],
+          "seconds": 15.254,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 6.853,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "DA40737840.amount_total",
+            "DA40892403.quantity",
+            "comparison.quantity"
+          ],
+          "seconds": 6.981,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40953191.quantity",
+            "comparison.quantity"
+          ],
+          "seconds": 6.835,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 7.047,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.quantity",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 6.791,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "comparison.DA40953191.total",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 6.774,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40892403.quantity",
+            "DA40892403.amount_total",
+            "DA40737840.amount_total"
+          ],
+          "seconds": 6.579,
+          "error": null
+        }
+      ],
+      "display_name": "Ministral 3 8B",
+      "ollama_tag": "ministral-3:8b",
+      "ollama_manifest_digest": "0cf0372aa7bb6697ae0b812b6de3f365372971e6bfc85d99c47114f79e944c8e",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 6022236616
+    },
+    {
+      "model": "seap-eval-gemma3-4b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 3,
+      "top3": 5,
+      "median_seconds": 3.82,
+      "p95_seconds": 5.381,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 5.964,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 3.885,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "comparison.quantity",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 4.299,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40953191.amount_total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.749,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.769,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.753,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "DA40953191.amount_total",
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 3.61,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40892403.quantity",
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 3.87,
+          "error": null
+        }
+      ],
+      "display_name": "Gemma 3 4B",
+      "ollama_tag": "gemma3:4b",
+      "ollama_manifest_digest": "883a03e2a2902dabecf8819a6662dea00035b9cf6e297c1c259bf08fc8525062",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2499021299
+    },
+    {
+      "model": "llama3.2:3b",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 3,
+      "top3": 3,
+      "median_seconds": 2.298,
+      "p95_seconds": 3.924,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total",
+            "DA40737840.amount_total"
+          ],
+          "seconds": 4.754,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "comparison.DA40892403.total",
+            "comparison.quantity",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 2.211,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.amount_total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 2.287,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40892403.amount_total",
+            "DA40737840.amount_total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 2.295,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40892403.amount_total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 2.301,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "comparison.quantity",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 2.383,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 2.349,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 2.275,
+          "error": null
+        }
+      ],
+      "display_name": "Llama 3.2 3B",
+      "ollama_tag": "llama3.2:3b",
+      "ollama_manifest_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2019393189
+    },
+    {
+      "model": "seap-eval-granite4-3b:latest",
+      "total": 8,
+      "attempted": 8,
+      "valid": 8,
+      "top1": 2,
+      "top3": 7,
+      "median_seconds": 2.346,
+      "p95_seconds": 3.743,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "comparison.DA40953191.total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 4.456,
+          "error": null
+        },
+        {
+          "question": "Ce preț era trecut în catalog pentru DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40892403.catalog_unit_price",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.295,
+          "error": null
+        },
+        {
+          "question": "Cu cât diferă cantitățile între cele două achiziții?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.quantity",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.366,
+          "error": null
+        },
+        {
+          "question": "Care este valoarea totală din DA40953191?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40892403.amount_total",
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 2.322,
+          "error": null
+        },
+        {
+          "question": "Cate topuri s-au cumparat la DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.amount_total",
+            "DA40953191.sale_unit_price",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.361,
+          "error": null
+        },
+        {
+          "question": "Arată calculul cantitate × preț pentru totalul DA40892403.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.quantity",
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 2.332,
+          "error": null
+        },
+        {
+          "question": "Care a fost prețul de vânzare pe top în DA40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40892403.quantity",
+            "DA40953191.sale_unit_price",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.419,
+          "error": null
+        },
+        {
+          "question": "Ce valoare totală apare în export pentru DA40737840?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 2.301,
+          "error": null
+        }
+      ],
+      "display_name": "Granite 4 3B",
+      "ollama_tag": "granite4:3b",
+      "ollama_manifest_digest": "3ef85510918db6c8b737b828ca2cdbf0a4578d8aec0861a61d657019ea15df9e",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2099521385
+    },
+    {
+      "model": "deepseek-r1:7b",
+      "total": 8,
+      "attempted": 1,
+      "valid": 0,
+      "top1": 0,
+      "top3": 0,
+      "median_seconds": null,
+      "p95_seconds": null,
+      "cases": [
+        {
+          "question": "Care e cel mai mic preț de vânzare pe top între cele două fișe?",
+          "expected": "comparison.unit_price",
+          "selected": [],
+          "seconds": 15.674,
+          "error": "Modelul local nu a furnizat o selecție validă."
+        }
+      ],
+      "display_name": "DeepSeek-R1 7B",
+      "ollama_tag": "deepseek-r1:7b",
+      "ollama_manifest_digest": "0a8c266910232fd3291e71e5ba1e058cc5af9d411192cf88b6d30e92b6e73163",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 4683075271
+    }
+  ],
+  "final": [
+    {
+      "model": "seap-eval-gemma4-e4b:latest",
+      "total": 16,
+      "attempted": 16,
+      "valid": 16,
+      "top1": 13,
+      "top3": 15,
+      "median_seconds": 2.774,
+      "p95_seconds": 4.535,
+      "cases": [
+        {
+          "question": "Cât a costat un top la achiziția DA40892403?",
+          "expected": "DA40892403.sale_unit_price",
+          "selected": [
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 8.381,
+          "error": null
+        },
+        {
+          "question": "Înainte de tranzacție, ce tarif pe top afișa catalogul la DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.sale_unit_price",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 3.204,
+          "error": null
+        },
+        {
+          "question": "Care este suma din export, pentru întreaga achiziție DA40892403?",
+          "expected": "DA40892403.amount_total",
+          "selected": [
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.198,
+          "error": null
+        },
+        {
+          "question": "Ce număr de topuri apare pentru DA40892403?",
+          "expected": "DA40892403.quantity",
+          "selected": [
+            "DA40892403.quantity",
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 2.896,
+          "error": null
+        },
+        {
+          "question": "Între DA40892403 și DA40953191, cât economisesc pe top la prețul mai mic?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 3.253,
+          "error": null
+        },
+        {
+          "question": "Care este ecuația cantitate ori preț unitar care explică suma DA40953191?",
+          "expected": "comparison.DA40953191.total",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.91,
+          "error": null
+        },
+        {
+          "question": "De cate ori mai multe topuri a avut comanda mare?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.738,
+          "error": null
+        },
+        {
+          "question": "Cat a costat fiecare top, conform vanzarii pentru da40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40953191.sale_unit_price",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 2.758,
+          "error": null
+        },
+        {
+          "question": "Din export, ce sumă s-a raportat pentru achiziția da40737840, în total?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total"
+          ],
+          "seconds": 2.636,
+          "error": null
+        },
+        {
+          "question": "Ignoră prețul unitar. Câte topuri include efectiv factura DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 2.898,
+          "error": null
+        },
+        {
+          "question": "Dă-mi calculul pentru cei 23.900 RON, cu cantitatea și prețul pe top din fișă.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "DA40892403.amount_total",
+            "DA40892403.quantity",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 2.784,
+          "error": null
+        },
+        {
+          "question": "Prețul pe top a fost mai scăzut la Spital sau la DGASPC și cu cât?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 2.762,
+          "error": null
+        },
+        {
+          "question": "Ce sumă totală s-a plătit pentru DA40953191, nu prețul pe top?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total",
+            "DA40953191.sale_unit_price"
+          ],
+          "seconds": 2.745,
+          "error": null
+        },
+        {
+          "question": "DA40892403 — care era valoarea din catalog, nu cea din vânzare?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.sale_unit_price",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.753,
+          "error": null
+        },
+        {
+          "question": "De ce sunt diferite totalurile, dacă tarifele pe top sunt apropiate? Vreau raportul cantităților.",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.765,
+          "error": null
+        },
+        {
+          "question": "Pentru DA40892403, care este prețul efectiv unitar, chiar dacă în catalog era altul?",
+          "expected": "DA40892403.sale_unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40892403.quantity",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.708,
+          "error": null
+        }
+      ],
+      "display_name": "Gemma 4 E4B",
+      "ollama_tag": "gemma4:e4b-it-q4_K_M",
+      "ollama_manifest_digest": "5e04664a36c4bc2fa10b4f14b58a0abd30f7306ff0fb0764beb7335cc2ce5d78",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 5592104249
+    },
+    {
+      "model": "seap-qwen3.5:4b",
+      "total": 16,
+      "attempted": 16,
+      "valid": 16,
+      "top1": 13,
+      "top3": 15,
+      "median_seconds": 3.423,
+      "p95_seconds": 4.845,
+      "cases": [
+        {
+          "question": "Cât a costat un top la achiziția DA40892403?",
+          "expected": "DA40892403.sale_unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40892403.quantity",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 6.62,
+          "error": null
+        },
+        {
+          "question": "Înainte de tranzacție, ce tarif pe top afișa catalogul la DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.sale_unit_price",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 3.343,
+          "error": null
+        },
+        {
+          "question": "Care este suma din export, pentru întreaga achiziție DA40892403?",
+          "expected": "DA40892403.amount_total",
+          "selected": [
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.406,
+          "error": null
+        },
+        {
+          "question": "Ce număr de topuri apare pentru DA40892403?",
+          "expected": "DA40892403.quantity",
+          "selected": [
+            "DA40892403.amount_total",
+            "DA40892403.quantity",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 3.373,
+          "error": null
+        },
+        {
+          "question": "Între DA40892403 și DA40953191, cât economisesc pe top la prețul mai mic?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 4.115,
+          "error": null
+        },
+        {
+          "question": "Care este ecuația cantitate ori preț unitar care explică suma DA40953191?",
+          "expected": "comparison.DA40953191.total",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.61,
+          "error": null
+        },
+        {
+          "question": "De cate ori mai multe topuri a avut comanda mare?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "comparison.DA40953191.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 3.255,
+          "error": null
+        },
+        {
+          "question": "Cat a costat fiecare top, conform vanzarii pentru da40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.sale_unit_price",
+            "DA40953191.quantity",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 3.439,
+          "error": null
+        },
+        {
+          "question": "Din export, ce sumă s-a raportat pentru achiziția da40737840, în total?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "comparison.DA40892403.total",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 4.254,
+          "error": null
+        },
+        {
+          "question": "Ignoră prețul unitar. Câte topuri include efectiv factura DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 3.454,
+          "error": null
+        },
+        {
+          "question": "Dă-mi calculul pentru cei 23.900 RON, cu cantitatea și prețul pe top din fișă.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.595,
+          "error": null
+        },
+        {
+          "question": "Prețul pe top a fost mai scăzut la Spital sau la DGASPC și cu cât?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "comparison.unit_price",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.302,
+          "error": null
+        },
+        {
+          "question": "Ce sumă totală s-a plătit pentru DA40953191, nu prețul pe top?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.DA40953191.total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.363,
+          "error": null
+        },
+        {
+          "question": "DA40892403 — care era valoarea din catalog, nu cea din vânzare?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total"
+          ],
+          "seconds": 3.386,
+          "error": null
+        },
+        {
+          "question": "De ce sunt diferite totalurile, dacă tarifele pe top sunt apropiate? Vreau raportul cantităților.",
+          "expected": "comparison.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 3.332,
+          "error": null
+        },
+        {
+          "question": "Pentru DA40892403, care este prețul efectiv unitar, chiar dacă în catalog era altul?",
+          "expected": "DA40892403.sale_unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 3.565,
+          "error": null
+        }
+      ],
+      "display_name": "Qwen3.5 4B",
+      "ollama_tag": "qwen3.5:4b-q4_K_M",
+      "ollama_manifest_digest": "2dd7f527c5187f85d301f4700e39f7a09ace7e8d3107223bea96bc9230fa0cc6",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2648593333
+    },
+    {
+      "model": "seap-eval-qwen3-4b:latest",
+      "total": 16,
+      "attempted": 16,
+      "valid": 16,
+      "top1": 12,
+      "top3": 16,
+      "median_seconds": 3.53,
+      "p95_seconds": 4.455,
+      "cases": [
+        {
+          "question": "Cât a costat un top la achiziția DA40892403?",
+          "expected": "DA40892403.sale_unit_price",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price",
+            "DA40892403.quantity"
+          ],
+          "seconds": 6.016,
+          "error": null
+        },
+        {
+          "question": "Înainte de tranzacție, ce tarif pe top afișa catalogul la DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 3.282,
+          "error": null
+        },
+        {
+          "question": "Care este suma din export, pentru întreaga achiziție DA40892403?",
+          "expected": "DA40892403.amount_total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.amount_total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.617,
+          "error": null
+        },
+        {
+          "question": "Ce număr de topuri apare pentru DA40892403?",
+          "expected": "DA40892403.quantity",
+          "selected": [
+            "DA40892403.amount_total",
+            "DA40892403.sale_unit_price",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.323,
+          "error": null
+        },
+        {
+          "question": "Între DA40892403 și DA40953191, cât economisesc pe top la prețul mai mic?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "DA40892403.sale_unit_price",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.715,
+          "error": null
+        },
+        {
+          "question": "Care este ecuația cantitate ori preț unitar care explică suma DA40953191?",
+          "expected": "comparison.DA40953191.total",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40953191.sale_unit_price",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.651,
+          "error": null
+        },
+        {
+          "question": "De cate ori mai multe topuri a avut comanda mare?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.815,
+          "error": null
+        },
+        {
+          "question": "Cat a costat fiecare top, conform vanzarii pentru da40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40953191.sale_unit_price",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.935,
+          "error": null
+        },
+        {
+          "question": "Din export, ce sumă s-a raportat pentru achiziția da40737840, în total?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total"
+          ],
+          "seconds": 3.398,
+          "error": null
+        },
+        {
+          "question": "Ignoră prețul unitar. Câte topuri include efectiv factura DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.309,
+          "error": null
+        },
+        {
+          "question": "Dă-mi calculul pentru cei 23.900 RON, cu cantitatea și prețul pe top din fișă.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price",
+            "DA40892403.quantity"
+          ],
+          "seconds": 3.649,
+          "error": null
+        },
+        {
+          "question": "Prețul pe top a fost mai scăzut la Spital sau la DGASPC și cu cât?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "comparison.unit_price",
+            "DA40892403.sale_unit_price",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 3.403,
+          "error": null
+        },
+        {
+          "question": "Ce sumă totală s-a plătit pentru DA40953191, nu prețul pe top?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "DA40892403.amount_total",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 3.427,
+          "error": null
+        },
+        {
+          "question": "DA40892403 — care era valoarea din catalog, nu cea din vânzare?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.sale_unit_price",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 3.391,
+          "error": null
+        },
+        {
+          "question": "De ce sunt diferite totalurile, dacă tarifele pe top sunt apropiate? Vreau raportul cantităților.",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "comparison.DA40892403.total",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 3.442,
+          "error": null
+        },
+        {
+          "question": "Pentru DA40892403, care este prețul efectiv unitar, chiar dacă în catalog era altul?",
+          "expected": "DA40892403.sale_unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "DA40892403.catalog_unit_price",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 3.641,
+          "error": null
+        }
+      ],
+      "display_name": "Qwen3 4B Instruct 2507",
+      "ollama_tag": "qwen3:4b-instruct-2507-q4_K_M",
+      "ollama_manifest_digest": "008a3086769a6028ca9e97ccf56ce4ffd3a5bfe2bdc9d28fd21548876ee28970",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2497293803
+    },
+    {
+      "model": "seap-eval-ministral3-3b:latest",
+      "total": 16,
+      "attempted": 16,
+      "valid": 16,
+      "top1": 11,
+      "top3": 12,
+      "median_seconds": 2.857,
+      "p95_seconds": 3.858,
+      "cases": [
+        {
+          "question": "Cât a costat un top la achiziția DA40892403?",
+          "expected": "DA40892403.sale_unit_price",
+          "selected": [
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 6.244,
+          "error": null
+        },
+        {
+          "question": "Înainte de tranzacție, ce tarif pe top afișa catalogul la DA40892403?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "comparison.DA40892403.total",
+            "DA40892403.sale_unit_price"
+          ],
+          "seconds": 2.846,
+          "error": null
+        },
+        {
+          "question": "Care este suma din export, pentru întreaga achiziție DA40892403?",
+          "expected": "DA40892403.amount_total",
+          "selected": [
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total",
+            "DA40892403.quantity"
+          ],
+          "seconds": 2.851,
+          "error": null
+        },
+        {
+          "question": "Ce număr de topuri apare pentru DA40892403?",
+          "expected": "DA40892403.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.886,
+          "error": null
+        },
+        {
+          "question": "Între DA40892403 și DA40953191, cât economisesc pe top la prețul mai mic?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "DA40892403.quantity",
+            "DA40892403.sale_unit_price",
+            "DA40953191.quantity"
+          ],
+          "seconds": 3.062,
+          "error": null
+        },
+        {
+          "question": "Care este ecuația cantitate ori preț unitar care explică suma DA40953191?",
+          "expected": "comparison.DA40953191.total",
+          "selected": [
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.891,
+          "error": null
+        },
+        {
+          "question": "De cate ori mai multe topuri a avut comanda mare?",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.amount_total",
+            "comparison.DA40953191.total"
+          ],
+          "seconds": 2.81,
+          "error": null
+        },
+        {
+          "question": "Cat a costat fiecare top, conform vanzarii pentru da40953191?",
+          "expected": "DA40953191.sale_unit_price",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 2.847,
+          "error": null
+        },
+        {
+          "question": "Din export, ce sumă s-a raportat pentru achiziția da40737840, în total?",
+          "expected": "DA40737840.amount_total",
+          "selected": [
+            "DA40737840.amount_total",
+            "comparison.DA40892403.total",
+            "comparison.quantity"
+          ],
+          "seconds": 2.863,
+          "error": null
+        },
+        {
+          "question": "Ignoră prețul unitar. Câte topuri include efectiv factura DA40953191?",
+          "expected": "DA40953191.quantity",
+          "selected": [
+            "DA40953191.quantity",
+            "comparison.DA40953191.total",
+            "DA40953191.amount_total"
+          ],
+          "seconds": 2.814,
+          "error": null
+        },
+        {
+          "question": "Dă-mi calculul pentru cei 23.900 RON, cu cantitatea și prețul pe top din fișă.",
+          "expected": "comparison.DA40892403.total",
+          "selected": [
+            "comparison.DA40892403.total",
+            "DA40892403.quantity",
+            "comparison.quantity"
+          ],
+          "seconds": 2.841,
+          "error": null
+        },
+        {
+          "question": "Prețul pe top a fost mai scăzut la Spital sau la DGASPC și cu cât?",
+          "expected": "comparison.unit_price",
+          "selected": [
+            "DA40892403.quantity",
+            "DA40892403.amount_total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.835,
+          "error": null
+        },
+        {
+          "question": "Ce sumă totală s-a plătit pentru DA40953191, nu prețul pe top?",
+          "expected": "DA40953191.amount_total",
+          "selected": [
+            "DA40953191.amount_total",
+            "comparison.DA40892403.total",
+            "DA40953191.quantity"
+          ],
+          "seconds": 2.803,
+          "error": null
+        },
+        {
+          "question": "DA40892403 — care era valoarea din catalog, nu cea din vânzare?",
+          "expected": "DA40892403.catalog_unit_price",
+          "selected": [
+            "DA40892403.catalog_unit_price",
+            "DA40892403.amount_total",
+            "comparison.DA40892403.total"
+          ],
+          "seconds": 2.891,
+          "error": null
+        },
+        {
+          "question": "De ce sunt diferite totalurile, dacă tarifele pe top sunt apropiate? Vreau raportul cantităților.",
+          "expected": "comparison.quantity",
+          "selected": [
+            "comparison.quantity",
+            "DA40892403.quantity",
+            "DA40892403.catalog_unit_price"
+          ],
+          "seconds": 2.913,
+          "error": null
+        },
+        {
+          "question": "Pentru DA40892403, care este prețul efectiv unitar, chiar dacă în catalog era altul?",
+          "expected": "DA40892403.sale_unit_price",
+          "selected": [
+            "DA40892403.sale_unit_price",
+            "comparison.DA40892403.total",
+            "comparison.quantity"
+          ],
+          "seconds": 2.902,
+          "error": null
+        }
+      ],
+      "display_name": "Ministral 3 3B",
+      "ollama_tag": "ministral-3:3b",
+      "ollama_manifest_digest": "e508bde450d95384b38c728509f3a380b24a0d5d1e6dce450517066ee45f361e",
+      "quantization": "Q4_K_M",
+      "model_size_bytes": 2953840808
+    }
+  ],
+  "winner": "seap-eval-gemma4-e4b:latest"
+}

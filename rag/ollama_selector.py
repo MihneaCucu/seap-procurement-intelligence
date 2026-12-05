@@ -7,7 +7,7 @@ import json
 from .answer import Fact
 
 
-DEFAULT_MODEL = "qwen3.5:4b"
+DEFAULT_MODEL = "gemma4:e4b-it-q4_K_M"
 
 
 class OllamaFactSelector:
