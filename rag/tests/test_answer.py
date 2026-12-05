@@ -163,6 +163,29 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual(inconsistent.rows[0].amount_total, Decimal("303"))
         self.assertFalse(inconsistent.highlights)
 
+    def test_single_value_uses_only_requested_fact_without_needing_model(self):
+        def selector(*_):
+            self.fail("Modelul nu trebuie apelat pentru un câmp identificat explicit.")
+
+        answer = answer_question(
+            "Prețul de catalog din DA40892403?", self.cards, intent="auto", select_facts=selector
+        )
+        self.assertEqual(answer.status, "ok")
+        self.assertEqual([fact.id for fact in answer.highlights], ["DA40892403.catalog_unit_price"])
+
+    def test_model_cannot_promote_catalog_price_in_sale_comparison(self):
+        def selector(_, candidates):
+            ids = {fact.id for fact in candidates}
+            self.assertNotIn("DA40892403.catalog_unit_price", ids)
+            return ["comparison.unit_price"]
+
+        answer = answer_question(
+            "Care a avut prețul de vânzare pe top mai mic?", self.cards, intent="auto", select_facts=selector
+        )
+        self.assertEqual(answer.status, "ok")
+        self.assertNotIn("DA40892403.catalog_unit_price", {fact.id for fact in answer.highlights})
+        self.assertIn("DA40892403.catalog_unit_price", {fact.id for fact in answer.facts})
+
     def test_explicit_missing_reference_cannot_be_substituted(self):
         result = answer_question(
             "Compară DA00000000 cu DA40892403 la prețul pe top.", self.cards, intent="auto"

@@ -329,10 +329,14 @@ def answer_question(
         status = "insufficient_evidence"
         explanation = "Fișele recuperate nu conțin valori cu dovezi suficiente."
 
-    if status == "ok" and select_facts is not None:
-        by_id = {fact.id: fact for fact in facts}
+    if status == "ok" and select_facts is not None and not field and request.intent != "explain_total":
+        candidates = tuple(
+            fact for fact in facts
+            if request.intent != "compare" or not fact.id.endswith(".catalog_unit_price")
+        )
+        by_id = {fact.id: fact for fact in candidates}
         try:
-            selected = select_facts(question, tuple(facts))
+            selected = select_facts(question, candidates)
             if not isinstance(selected, (list, tuple)) or not selected:
                 raise ValueError("Selecția modelului este goală sau invalidă.")
             if any(not isinstance(item, str) or item not in by_id for item in selected):
@@ -341,8 +345,9 @@ def answer_question(
                 raise ValueError("Modelul a returnat ID-uri duplicate.")
             highlighted_ids = dict.fromkeys([*(fact.id for fact in highlights), *selected])
             highlights = [by_id[fact_id] for fact_id in highlighted_ids]
-            ordered = dict.fromkeys([*highlighted_ids, *by_id])
-            facts = [by_id[fact_id] for fact_id in ordered]
+            facts_by_id = {fact.id: fact for fact in facts}
+            ordered = dict.fromkeys([*highlighted_ids, *facts_by_id])
+            facts = [facts_by_id[fact_id] for fact_id in ordered]
         except (RuntimeError, ValueError):
             status = "model_unavailable"
             explanation += " Sinteza modelului este indisponibilă. Sunt afișate rezultatele verificate local."

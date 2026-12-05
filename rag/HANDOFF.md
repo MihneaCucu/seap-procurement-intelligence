@@ -19,7 +19,7 @@ Extrasul de demo conține trei observații T3 2026. Dataset-v1 acoperă anii 200
 1. **Primește fișele.** Căutarea aplică filtrele și ordonează candidații. Modulul verifică dacă apar toate referințele DA scrise explicit în întrebare.
 2. **Verifică dovezile.** Un preț este afișabil când valoarea, moneda și unitatea au dovezi. Comparația cere același format, gramaj, ambalaj și preț de vânzare în RON/top. Titlul singur poate orienta căutarea. Comparabilitatea se bazează pe câmpurile verificate.
 3. **Calculează în Python.** `Decimal` păstrează precizia. Același cod verifică dacă `cantitate × preț de vânzare = total` atunci când toate cele trei câmpuri sunt disponibile. Prețul de catalog rămâne un fapt distinct.
-4. **Cere modelului să ordoneze evidența relevantă.** Ollama primește întrebarea și textele faptelor calculate deja. Schema permite cel mult trei identificatori existenți. Python validează răspunsul modelului și adaugă faptele selectate la răspunsul principal. Comparația, câmpurile cerute explicit și sursele lor sunt determinate de Python.
+4. **Cere modelului să ordoneze evidența relevantă.** Ollama primește întrebarea și textele faptelor calculate deja. Schema permite cel mult trei identificatori existenți. Python validează răspunsul modelului și adaugă faptele selectate la răspunsul principal. Un câmp cerut explicit sau un calcul de total se rezolvă direct în Python. La o comparație de vânzare, prețurile de catalog rămân în detalii.
 5. **Returnează structura pentru interfață.** Rezultatul numeric rămâne disponibil și dacă modelul este indisponibil. Evaluarea modelului măsoară selecția de dovezi, iar testele modulului măsoară calculele, stările și proveniența.
 
 ## Contract de integrare
