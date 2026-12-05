@@ -1,0 +1,58 @@
+"""Recognize the question types supported by the A4 answer module."""
+
+from dataclasses import dataclass
+import re
+from typing import Literal
+import unicodedata
+
+
+Intent = Literal[
+    "auto", "lookup", "unit_price", "catalog_price", "total", "quantity", "compare"
+]
+
+
+@dataclass(frozen=True)
+class Question:
+    references: tuple[str, ...]
+    intent: Intent
+    issue: tuple[Literal["insufficient_evidence", "needs_clarification"], str] | None = None
+
+
+def interpret(question: str, intent: Intent) -> Question:
+    references = tuple(dict.fromkeys(re.findall(r"\bDA[0-9]+\b", question.upper())))
+    normalized = unicodedata.normalize("NFD", question.lower())
+    words = "".join(char for char in normalized if not unicodedata.combining(char))
+    if re.search(r"\b(?:tva|taxa pe valoarea adaugata)\b", words):
+        return Question(
+            references,
+            intent,
+            ("insufficient_evidence", "Fișele pilotului nu confirmă regimul TVA al prețurilor afișate."),
+        )
+    if intent != "auto":
+        return Question(references, intent)
+
+    unit = re.search(r"\b(?:pe top|per top|ron/top|lei/top|unui top|un top|unitar\w*|pe unitate)\b", words)
+    total = re.search(r"\b(?:total\w*|suma|valoarea achizitiei)\b", words)
+    catalog = re.search(r"\b(?:catalog\w*)\b", words)
+    comparison = re.search(
+        r"\b(?:compar\w*|difer\w*|mai (?:ieftin\w*|scump\w*|mic\w*|mar\w*)|cel mai)\b",
+        words,
+    )
+
+    if comparison:
+        if unit and not catalog:
+            return Question(references, "compare")
+        return Question(
+            references,
+            "auto",
+            ("needs_clarification", "Pentru comparația A4, precizează dacă vrei prețul de vânzare pe top."),
+        )
+    if catalog:
+        return Question(references, "catalog_price")
+    if unit:
+        return Question(references, "unit_price")
+    if total:
+        return Question(references, "total")
+    if re.search(r"\b(?:cantitat\w*|cate topuri|numar\w* de topuri)\b", words):
+        return Question(references, "quantity")
+    return Question(references, "lookup")

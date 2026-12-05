@@ -14,7 +14,11 @@ def main() -> None:
     parser.add_argument("question")
     parser.add_argument("--cards", type=Path, required=True, help="Fișe recuperate, în format JSONL.")
     parser.add_argument("--da", action="append", type=str.upper, help="Selectează explicit o fișă. Opțiune repetabilă.")
-    parser.add_argument("--intent", choices=("lookup", "unit_price", "compare"), default="lookup")
+    parser.add_argument(
+        "--intent",
+        choices=("auto", "lookup", "unit_price", "catalog_price", "total", "quantity", "compare"),
+        default="auto",
+    )
     parser.add_argument("--openai", action="store_true", help="Folosește OPENAI_API_KEY și OPENAI_MODEL.")
     args = parser.parse_args()
 
@@ -40,7 +44,7 @@ def main() -> None:
         parser.error(str(error))
 
     print(f"[{answer.status}] {answer.explanation}")
-    for fact in answer.facts:
+    for fact in dict.fromkeys((*answer.highlights, *answer.facts)):
         print(f"- {fact.text} [{', '.join(fact.evidence_ids)}]")
     if answer.evidence:
         print("\nSurse")

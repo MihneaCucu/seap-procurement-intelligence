@@ -68,6 +68,57 @@ class AnswerTests(unittest.TestCase):
         result = answer_question("Caut DA00000000.", [], select_facts=selector)
         self.assertEqual(result.status, "no_match")
 
+    def test_auto_routes_demo_and_explains_both_totals(self):
+        result = answer_question(
+            "Care a avut pretul mai mic pe top si ce explica diferenta dintre totaluri?",
+            self.cards,
+            intent="auto",
+        )
+
+        self.assertEqual(result.status, "ok")
+        self.assertEqual(result.highlights[0].id, "comparison.unit_price")
+        self.assertIn("0,25 RON/top", result.highlights[0].text)
+        facts = {fact.id: fact for fact in result.highlights}
+        breakdown = facts["comparison.DA40892403.total"]
+        self.assertIn("2000 top × 11,95 RON/top = 23900 RON", breakdown.text)
+        self.assertEqual(set(breakdown.evidence_ids), {"DA40892403.sicap", "DA40892403.export"})
+
+    def test_auto_lookup_foregrounds_only_requested_field_and_reference(self):
+        for question, field in (
+            ("Cât a costat un top în da40892403?", "sale_unit_price"),
+            ("Care este prețul de catalog pe top în DA40892403?", "catalog_unit_price"),
+            ("Care e valoarea totală din DA40892403?", "amount_total"),
+            ("Câte topuri a cumpărat DA40892403?", "quantity"),
+        ):
+            with self.subTest(question=question):
+                result = answer_question(question, self.cards, intent="auto")
+                self.assertEqual(result.status, "ok")
+                self.assertEqual([fact.id for fact in result.highlights], [f"DA40892403.{field}"])
+                self.assertEqual([row.procurement_reference for row in result.rows], ["DA40892403"])
+
+        export = next(source for source in result.evidence if source.id == "DA40892403.export")
+        self.assertEqual(export.kind, "seap_export")
+        self.assertIn("T3 2026", export.excerpt)
+        self.assertTrue(export.resource_id)
+
+    def test_explicit_missing_reference_cannot_be_substituted(self):
+        result = answer_question(
+            "Compară DA00000000 cu DA40892403 la prețul pe top.", self.cards, intent="auto"
+        )
+
+        self.assertEqual(result.status, "no_match")
+        self.assertIn("DA00000000", result.explanation)
+        self.assertFalse(result.rows)
+
+    def test_auto_asks_for_price_basis_and_flags_unverified_vat(self):
+        ambiguity = answer_question("Care e mai ieftin?", self.cards, intent="auto")
+        self.assertEqual(ambiguity.status, "needs_clarification")
+        self.assertFalse(ambiguity.highlights)
+        vat = answer_question("Prețul pe top include TVA?", self.cards, intent="auto")
+        self.assertEqual(vat.status, "insufficient_evidence")
+        self.assertIn("nu confirmă regimul TVA", vat.explanation)
+        self.assertFalse(vat.highlights)
+
     def test_selection_reorders_known_facts_and_preserves_numbers(self):
         def selector(question, facts):
             self.assertEqual(question, QUESTION)
