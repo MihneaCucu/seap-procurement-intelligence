@@ -48,6 +48,19 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual([fact.id for fact in result.facts], ["DA40892403.amount_total"])
         self.assertEqual(answer_question(QUESTION, self.cards, intent="compare").status, "insufficient_evidence")
 
+    def test_real_export_only_fixture_has_total_without_unit_price(self):
+        path = Path(__file__).with_name("a4_export_only.jsonl")
+        card = json.loads(path.read_text(encoding="utf-8"))
+
+        result = answer_question("Cât a costat un top în DA40737840?", [card], intent="auto")
+
+        self.assertEqual(result.status, "insufficient_evidence")
+        self.assertEqual(result.rows[0].amount_total, Decimal("800.50"))
+        self.assertIsNone(result.rows[0].quantity)
+        self.assertIsNone(result.rows[0].sale_unit_price)
+        self.assertEqual([fact.id for fact in result.facts], ["DA40737840.amount_total"])
+        self.assertIn("rândul 2394", result.evidence[0].excerpt)
+
     def test_incompatible_or_inconsistent_fixtures_cannot_win(self):
         for field, value, status in (
             ("unit", "bax", "needs_clarification"),

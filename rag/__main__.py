@@ -6,24 +6,44 @@ import os
 from pathlib import Path
 
 from .answer import answer_question
+from .ollama_selector import DEFAULT_MODEL, OllamaFactSelector
 from .openai_selector import OpenAIFactSelector
+from .question import interpret
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Verifică răspunsul RAG pe fișe A4 deja selectate.")
     parser.add_argument("question")
-    parser.add_argument("--cards", type=Path, required=True, help="Fișe recuperate, în format JSONL.")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--cards", type=Path, help="Fișe recuperate, în format JSONL.")
+    source.add_argument("--demo", action="store_true", help="Folosește fișele A4 verificate incluse în proiect.")
     parser.add_argument("--da", action="append", type=str.upper, help="Selectează explicit o fișă. Opțiune repetabilă.")
     parser.add_argument(
         "--intent",
         choices=("auto", "lookup", "unit_price", "catalog_price", "total", "quantity", "compare"),
         default="auto",
     )
-    parser.add_argument("--openai", action="store_true", help="Folosește OPENAI_API_KEY și OPENAI_MODEL.")
+    provider = parser.add_mutually_exclusive_group()
+    provider.add_argument("--ollama", nargs="?", const=DEFAULT_MODEL, metavar="MODEL", help="Activează modelul local.")
+    provider.add_argument("--openai", action="store_true", help="Folosește OPENAI_API_KEY și OPENAI_MODEL.")
+    parser.add_argument("--ollama-port", type=int, default=11434, help="Portul serverului local Ollama.")
+    parser.add_argument("--ollama-cpu", action="store_true", help="Rulează modelul local pe CPU.")
     args = parser.parse_args()
 
     try:
-        records = [json.loads(line) for line in args.cards.read_text(encoding="utf-8").splitlines() if line.strip()]
+        demo_dir = Path(__file__).with_name("tests")
+        if args.demo:
+            paths = [demo_dir / "a4_pilot.jsonl"]
+            if args.da or interpret(args.question, args.intent).references:
+                paths.append(demo_dir / "a4_export_only.jsonl")
+        else:
+            paths = [args.cards]
+        records = [
+            json.loads(line)
+            for path in paths
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
         if args.da:
             by_da = {card["procurement_reference"] for card in records}
             records = (
@@ -33,7 +53,9 @@ def main() -> None:
             )
 
         selector = None
-        if args.openai:
+        if args.ollama:
+            selector = OllamaFactSelector(model=args.ollama, port=args.ollama_port, cpu_only=args.ollama_cpu)
+        elif args.openai:
             api_key, model = os.getenv("OPENAI_API_KEY"), os.getenv("OPENAI_MODEL")
             if not api_key or not model:
                 parser.error("--openai necesită OPENAI_API_KEY și OPENAI_MODEL.")

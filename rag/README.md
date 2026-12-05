@@ -2,26 +2,22 @@
 
 Modulul transformă fișele recuperate în răspunsuri cu valori verificabile și linkuri către surse. Calculează în Python prețul de vânzare mai mic, diferența pe top și, când raportul este întreg, raportul cantităților. Prețurile de catalog și de vânzare apar ca fapte distincte.
 
-## Probă locală
+## Demo local
 
 Rulează din rădăcina proiectului cu Python 3.11 sau mai nou.
 
 ```bash
-python3 -m rag 'Care a avut prețul mai mic pe top și ce explică diferența dintre totaluri?' \
-  --cards rag/tests/a4_pilot.jsonl
-
-python3 -m rag 'Care este prețul de vânzare pe top?' \
-  --cards rag/tests/a4_pilot.jsonl --da DA40953191
-
-python3 -m rag 'Compară DA00000000 cu DA40892403 la prețul pe top.' \
-  --cards rag/tests/a4_pilot.jsonl
-
+python3 -m rag 'Care a avut prețul mai mic pe top și ce explică diferența dintre totaluri?' --demo
+python3 -m rag 'Cât a costat un top în DA40737840?' --demo
+python3 -m rag 'Compară DA00000000 cu DA40892403 la prețul pe top.' --demo
 python3 -m unittest discover -s rag/tests -v
 ```
 
 Prima comandă compară **11,95 cu 12,20 RON/top** și arată că **DA40892403** are prețul afișat cu **0,25 RON/top** mai mic. Cantitatea sa de **2.000 topuri** este de **80 de ori** mai mare decât cele **25 de topuri** din DA40953191. Valorile sunt cele afișate în SICAP și în exportul SEAP. Fișele din acest extras nu precizează regimul TVA.
 
-`rag/tests/a4_pilot.jsonl` conține două exemple publice din achizițiile directe T3 2026, verificate anterior în pilot. ID-urile cu prefixul `fixture:` sunt locale testelor. Corpusul de prezentare va veni de la etapa de extragere a echipei. Cazul fără dovadă unitară se verifică prin testul care simulează o fișă disponibilă doar în export.
+A doua comandă folosește un caz real din exportul T3 2026, DA40737840, Sheet1, rândul 2394. Afișează totalul de **800,50 RON** și arată că dosarul de demo nu documentează cantitatea cumpărată sau prețul de vânzare pe top. Cele 500 de coli din titlu sunt dimensiunea ambalajului.
+
+`--demo` folosește cele două fișe SICAP verificate pentru întrebările generale și adaugă exemplul din export la căutarea după un DA explicit. `--cards extras.jsonl` primește fișele deja recuperate de căutarea echipei. Formatul fișelor de test este același cu cel folosit la integrare.
 
 ## Interfața pentru integrare
 
@@ -47,10 +43,55 @@ answer = answer_question(question, retrieved_cards, intent="auto")
 | „Prețul pe top include TVA?” | `insufficient_evidence`. Fișele pilotului nu confirmă tratamentul TVA. |
 | Apel la model cu eroare sau ID inventat | `model_unavailable`, cu aceleași calcule și surse locale. |
 
-Verificați aceste cazuri din interfață când corpusul și căutarea echipei sunt conectate. Pentru cazul cu preț unitar lipsă folosiți o fișă reală din extrasul echipei.
+Verificați aceste cazuri din interfață când corpusul și căutarea echipei sunt conectate. Cazul DA40737840 este disponibil pentru testarea de la un capăt la celălalt a dovezii incomplete.
 
-## Model opțional
+## Model local cu Ollama
 
-Pentru a prioritiza faptele prin OpenAI, configurează `OPENAI_API_KEY` și `OPENAI_MODEL` în mediul local. Alege un model disponibil în cont cu suport pentru Structured Outputs. Adaugă `--openai` la prima comandă. Apelul trimite întrebarea și textele faptelor validate. Modelul selectează ID-uri, iar aplicația afișează textele, cifrele și linkurile calculate local. Dacă serviciul este indisponibil sau returnează ID-uri invalide, rezultatul local rămâne disponibil cu starea `model_unavailable`.
+Folosiți [Ollama](https://ollama.com/download) pe calculatorul de prezentare. Cu serverul local pornit, descărcați modelul o singură dată. Demo-ul local folosește API-ul de pe `127.0.0.1`.
 
-[Documentația OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create)
+```bash
+ollama pull qwen3.5:4b
+python3 -m rag 'Care a avut prețul mai mic pe top și ce explică diferența dintre totaluri?' --demo --ollama
+```
+
+`--ollama MODEL` permite testarea altui model descărcat. Modelul primește întrebarea și textele faptelor validate și selectează cel mult trei numere de fapte prin [Structured Outputs](https://docs.ollama.com/capabilities/structured-outputs). Modulul afișează cifrele, calculele și sursele din datele structurate. Dacă serverul sau modelul este indisponibil, `model_unavailable` păstrează răspunsul calculat local. Comanda fără `--ollama` folosește același răspuns determinist.
+
+```python
+from rag.answer import answer_question
+from rag.ollama_selector import OllamaFactSelector
+
+answer = answer_question(
+    question, retrieved_cards, intent="auto", select_facts=OllamaFactSelector()
+)
+```
+
+Testul local de selecție poate fi repetat cu `python3 -m rag.benchmark_local llama3.2:3b qwen3.5:4b`. Folosește șase întrebări și măsoară dacă modelul a ales faptul de referință, înainte de prioritizarea făcută în Python.
+
+### Alegerea modelului
+
+Am măsurat selecția brută pe 6 întrebări în română, pe un Apple M5 Pro cu 24 GB, folosind CPU, context de 4.096 și temperatură zero. Timpul median include cererea inițială care încarcă modelul. Rezultatele acoperă cele două fișe comparabile din demo.
+
+| Model | Fapt corect pe locul 1 | Fapt corect în primele 3 | Selecții valide | Timp median |
+|---|---:|---:|---:|---:|
+| Qwen3.5 4B, GGUF Q4_K_M | **5/6** | **6/6** | 6/6 | 3,17 s |
+| Mistral NeMo | 4/6 | 5/6 | 6/6 | 6,48 s |
+| Llama 3.2 3B | 1/6 | 3/6 | 6/6 | 1,90 s |
+
+Varianta Qwen testată a fost importată local sub numele `seap-qwen3.5:4b`. La întrebarea despre costul unui top din DA40953191 a pus calculul totalului înaintea faptului cu prețul de vânzare. Calculul conținea prețul corect, iar răspunsul determinist a afișat explicit prețul pe top.
+
+### Rulare cu modelul deja pregătit pe laptopul de demo
+
+Din rădăcina repo-ului, pornește serverul dacă portul local 11438 nu este deja activ.
+
+```bash
+OLLAMA_NO_CLOUD=1 LLAMA_ARG_DEVICE=none OLLAMA_HOST=127.0.0.1:11438 \
+  OLLAMA_MODELS="$(cd .. && pwd)/seap-local-models" \
+  /Applications/Ollama.app/Contents/Resources/ollama serve
+```
+
+În alt terminal, din rădăcina repo-ului:
+
+```bash
+python3 -m rag 'Care a avut prețul mai mic pe top și ce explică diferența dintre totaluri?' \
+  --demo --ollama seap-qwen3.5:4b --ollama-port 11438 --ollama-cpu
+```
