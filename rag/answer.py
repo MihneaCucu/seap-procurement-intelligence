@@ -1,0 +1,268 @@
+"""Build answers from the evidence in already retrieved procurement cards."""
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+import re
+from typing import Literal
+from urllib.parse import urlsplit
+
+
+Intent = Literal["lookup", "unit_price", "compare"]
+Status = Literal["ok", "no_match", "insufficient_evidence", "needs_clarification", "model_unavailable"]
+
+
+@dataclass(frozen=True)
+class Evidence:
+    id: str
+    url: str
+    fields: frozenset[str]
+
+
+@dataclass(frozen=True)
+class PriceRow:
+    procurement_reference: str
+    currency: str | None
+    amount_total: Decimal | None
+    quantity: Decimal | None
+    unit: str | None
+    sale_unit_price: Decimal | None
+    catalog_unit_price: Decimal | None
+
+
+@dataclass(frozen=True)
+class Fact:
+    id: str
+    text: str
+    evidence_ids: tuple[str, ...]
+
+
+FactSelector = Callable[[str, tuple[Fact, ...]], Sequence[str]]
+
+
+@dataclass(frozen=True)
+class Answer:
+    status: Status
+    explanation: str
+    rows: tuple[PriceRow, ...] = ()
+    facts: tuple[Fact, ...] = ()
+    evidence: tuple[Evidence, ...] = ()
+
+
+@dataclass(frozen=True)
+class _Card:
+    row: PriceRow
+    evidence: tuple[Evidence, ...]
+    paper_spec: tuple[str, int, int] | None
+
+    def sources_for(self, *fields: str) -> tuple[str, ...]:
+        """Prefer a source that supports the entire fact."""
+        complete = next((item.id for item in self.evidence if item.fields.issuperset(fields)), None)
+        if complete is not None:
+            return (complete,)
+        sources = []
+        for field in fields:
+            source = next((item.id for item in self.evidence if field in item.fields), None)
+            if source is None:
+                return ()
+            sources.append(source)
+        return tuple(dict.fromkeys(sources))
+
+
+PAPER_FIELDS = ("paper_size", "grammage_gsm", "sheets_per_ream")
+PRICE_FIELDS = ("sale_unit_price", "unit", "currency")
+LABELS = {
+    "amount_total": "valoare totală",
+    "quantity": "cantitate oferită",
+    "sale_unit_price": "preț de vânzare",
+    "catalog_unit_price": "preț de catalog",
+}
+
+
+def _decimal(value: object, field: str, reference: str) -> Decimal | None:
+    if value is None:
+        return None
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value):
+        return Decimal(value)
+    raise ValueError(f"{reference}: {field} trebuie să fie un șir zecimal pozitiv sau zero.")
+
+
+def _read_card(record: Mapping) -> _Card:
+    reference = record.get("procurement_reference")
+    if not isinstance(reference, str) or not re.fullmatch(r"DA[0-9]+", reference):
+        raise ValueError("Fișa trebuie să conțină o referință DA validă.")
+
+    evidence = []
+    for item in record.get("evidence", ()):
+        url = urlsplit(item["url"])
+        if url.scheme != "https" or not url.hostname:
+            raise ValueError(f"{reference}: sursa trebuie să aibă un URL HTTPS.")
+        evidence.append(Evidence(item["id"], item["url"], frozenset(item["fields"])))
+    fields = frozenset.union(frozenset(), *(source.fields for source in evidence))
+
+    currency = record.get("currency") if "currency" in fields else None
+    if currency is not None and not re.fullmatch(r"[A-Z]{3}", currency):
+        raise ValueError(f"{reference}: moneda trebuie exprimată ca un cod ISO de trei litere.")
+    unit = record.get("unit") if "unit" in fields else None
+
+    def value(field: str, prerequisites: bool) -> Decimal | None:
+        number = _decimal(record.get(field), field, reference)
+        return number if field in fields and prerequisites else None
+
+    row = PriceRow(
+        reference,
+        currency,
+        value("amount_total", bool(currency)),
+        value("quantity", bool(unit)),
+        unit,
+        value("sale_unit_price", bool(currency and unit)),
+        value("catalog_unit_price", bool(currency and unit)),
+    )
+    spec = None
+    if fields.issuperset(PAPER_FIELDS):
+        size, grammage, sheets = (record.get(field) for field in PAPER_FIELDS)
+        if isinstance(size, str) and type(grammage) is int and type(sheets) is int:
+            if size and grammage > 0 and sheets > 0:
+                spec = (size.upper(), grammage, sheets)
+    return _Card(row, tuple(evidence), spec)
+
+
+def _format(value: Decimal) -> str:
+    return format(value, "f").replace(".", ",")
+
+
+def _row_facts(card: _Card) -> list[Fact]:
+    facts = []
+    row = card.row
+    facts_to_render = (
+        ("amount_total", ("currency",), row.currency),
+        ("sale_unit_price", ("unit", "currency"), f"{row.currency}/{row.unit}"),
+        ("quantity", ("unit",), row.unit),
+        ("catalog_unit_price", ("unit", "currency"), f"{row.currency}/{row.unit}"),
+    )
+    for field, qualifiers, unit_label in facts_to_render:
+        amount = getattr(row, field)
+        if amount is not None:
+            facts.append(Fact(
+                f"{row.procurement_reference}.{field}",
+                f"{row.procurement_reference} — {LABELS[field]} {_format(amount)} {unit_label}.",
+                card.sources_for(field, *qualifiers),
+            ))
+    return facts
+
+
+def _comparison(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
+    rows = tuple(card.row for card in cards)
+    if len(rows) < 2:
+        return "insufficient_evidence", "Comparația necesită cel puțin două achiziții.", []
+    missing = [row.procurement_reference for row in rows if row.sale_unit_price is None]
+    if missing:
+        return "insufficient_evidence", f"Prețul de vânzare pe unitate lipsește pentru {', '.join(missing)}.", []
+    if any(card.paper_spec is None for card in cards):
+        return "insufficient_evidence", "Formatul, gramajul și ambalajul trebuie confirmate pentru fiecare fișă.", []
+    if len({card.paper_spec for card in cards}) > 1:
+        return "needs_clarification", "Alege fișe cu același format, gramaj și ambalaj.", []
+    if any(row.currency != "RON" or row.unit != "top" for row in rows):
+        return "needs_clarification", "Pentru comparația A4, alege fișe cu prețul de vânzare în RON/top.", []
+
+    for row in rows:
+        if row.sale_unit_price <= 0 or (row.quantity is not None and row.quantity <= 0):
+            return "insufficient_evidence", f"Prețul sau cantitatea din {row.procurement_reference} nu este pozitivă.", []
+        if row.quantity is not None and row.amount_total is not None:
+            if row.sale_unit_price * row.quantity != row.amount_total:
+                return "insufficient_evidence", f"Prețul, cantitatea și totalul din {row.procurement_reference} nu concordă.", []
+
+    prices = sorted(rows, key=lambda row: row.sale_unit_price)
+    cheapest = prices[0]
+    tied = [row.procurement_reference for row in prices if row.sale_unit_price == cheapest.sale_unit_price]
+    if len(tied) > 1:
+        message = f"Cel mai mic preț afișat este la egalitate între {', '.join(tied)}."
+    elif len(prices) == 2:
+        difference = prices[1].sale_unit_price - cheapest.sale_unit_price
+        message = (
+            f"{cheapest.procurement_reference} are cel mai mic preț de vânzare afișat, "
+            f"cu {_format(difference)} RON/top mai puțin decât {prices[1].procurement_reference}."
+        )
+    else:
+        message = f"{cheapest.procurement_reference} are cel mai mic preț de vânzare afișat dintre fișele găsite."
+
+    source_ids = tuple(dict.fromkeys(
+        source_id for card in cards for source_id in card.sources_for(*PRICE_FIELDS, *PAPER_FIELDS)
+    ))
+    facts = [Fact("comparison.unit_price", message, source_ids)]
+    if len(prices) == 2 and all(row.quantity is not None for row in prices):
+        larger, smaller = sorted(prices, key=lambda row: row.quantity, reverse=True)
+        if larger.quantity != smaller.quantity:
+            quantity_sources = tuple(dict.fromkeys(
+                source_id for card in cards for source_id in card.sources_for("quantity", "unit")
+            ))
+            if larger.quantity % smaller.quantity == 0:
+                ratio = larger.quantity // smaller.quantity
+                text = (
+                    f"{larger.procurement_reference} a avut o cantitate de {_format(ratio)} de ori mai mare "
+                    f"decât {smaller.procurement_reference}."
+                )
+                facts.append(Fact("comparison.quantity", text, quantity_sources))
+
+    return "ok", "Comparația folosește prețurile de vânzare afișate pentru fișele găsite.", facts
+
+
+def answer_question(
+    question: str,
+    records: Sequence[Mapping],
+    *,
+    intent: Intent = "lookup",
+    select_facts: FactSelector | None = None,
+) -> Answer:
+    """Return cited facts and numeric rows. The model may order validated facts."""
+    if not question.strip():
+        return Answer("needs_clarification", "Introdu o întrebare despre achizițiile A4.")
+    if not records:
+        return Answer("no_match", "Nu am găsit o fișă potrivită în extrasul A4 disponibil.")
+    if intent not in ("lookup", "unit_price", "compare"):
+        raise ValueError(f"Tip de răspuns necunoscut: {intent}")
+
+    cards = tuple(_read_card(record) for record in records)
+    rows = tuple(card.row for card in cards)
+    if len({row.procurement_reference for row in rows}) != len(rows):
+        raise ValueError("Rezultatul căutării trebuie să conțină cel mult o fișă per referință DA.")
+    evidence = tuple(source for card in cards for source in card.evidence)
+    if len({source.id for source in evidence}) != len(evidence):
+        raise ValueError("ID-urile dovezilor trebuie să fie unice între fișele recuperate.")
+
+    facts = [fact for card in cards for fact in _row_facts(card)]
+    status: Status = "ok"
+    explanation = "Valorile de mai jos provin din fișele disponibile în extrasul A4."
+    if intent == "compare":
+        status, explanation, comparison_facts = _comparison(cards)
+        facts = comparison_facts + facts
+    elif intent == "unit_price" and any(row.sale_unit_price is None for row in rows):
+        missing = [row.procurement_reference for row in rows if row.sale_unit_price is None]
+        status = "insufficient_evidence"
+        explanation = (
+            f"Prețul de vânzare pe unitate lipsește pentru {', '.join(missing)}. "
+            "Un total publicat poate fi consultat separat, unde este disponibil."
+        )
+    elif not facts:
+        status = "insufficient_evidence"
+        explanation = "Fișele recuperate nu conțin valori cu dovezi suficiente."
+
+    if status == "ok" and select_facts is not None:
+        by_id = {fact.id: fact for fact in facts}
+        try:
+            selected = select_facts(question, tuple(facts))
+            if not isinstance(selected, (list, tuple)) or not selected:
+                raise ValueError("Selecția modelului este goală sau invalidă.")
+            if any(not isinstance(item, str) or item not in by_id for item in selected):
+                raise ValueError("Modelul a returnat un ID de fapt necunoscut.")
+            if len(set(selected)) != len(selected):
+                raise ValueError("Modelul a returnat ID-uri duplicate.")
+            required = [fact.id for fact in facts if fact.id.startswith("comparison.")]
+            ordered = dict.fromkeys([*required, *selected, *by_id])
+            facts = [by_id[fact_id] for fact_id in ordered]
+        except (RuntimeError, ValueError):
+            status = "model_unavailable"
+            explanation += " Sinteza modelului este indisponibilă. Sunt afișate rezultatele verificate local."
+
+    cited = {source_id for fact in facts for source_id in fact.evidence_ids}
+    return Answer(status, explanation, rows, tuple(facts), tuple(source for source in evidence if source.id in cited))
