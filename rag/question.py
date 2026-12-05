@@ -7,7 +7,7 @@ import unicodedata
 
 
 Intent = Literal[
-    "auto", "lookup", "unit_price", "catalog_price", "total", "quantity", "compare"
+    "auto", "lookup", "unit_price", "catalog_price", "total", "explain_total", "quantity", "compare"
 ]
 
 
@@ -40,14 +40,21 @@ def interpret(question: str, intent: Intent) -> Question:
     if intent != "auto":
         return Question(references, intent, paper_spec=paper_spec)
 
-    unit = re.search(r"\b(?:pe top|per top|ron/top|lei/top|unui top|un top|unitar\w*|pe unitate)\b", words)
-    total = re.search(r"\b(?:total\w*|suma|valoarea achizitiei)\b", words)
-    catalog = re.search(r"\b(?:catalog\w*)\b", words)
+    request = re.sub(r"^\s*ignora\s+[^.!?]+[.!?]\s*", "", words)
+    request = re.split(r"[,;]\s*(?:nu|chiar daca)\b", request, maxsplit=1)[0]
+    unit = re.search(r"\b(?:pe top|per top|ron/top|lei/top|unui top|un top|fiecare top|unitar\w*|pe unitate)\b", request)
+    total = re.search(r"\b(?:total\w*|suma|valoarea achizitiei)\b", request)
+    catalog = re.search(r"\b(?:catalog\w*)\b", request)
+    quantity = re.search(r"\b(?:cantitat\w*|cate topuri|numar\w* de topuri)\b", request)
+    calculation = re.search(r"\b(?:calcul\w*|ecuat\w*|inmult\w*)\b", request)
+    if calculation and (total or (unit and quantity)):
+        return Question(references, "explain_total")
+    if re.search(r"\bde cate ori\b.*\btopuri\b", request):
+        return Question(references, "compare", paper_spec=paper_spec)
     comparison = re.search(
-        r"\b(?:compar\w*|difer\w*|mai (?:ieftin\w*|scump\w*|mic\w*|mar\w*)|cel mai)\b",
-        words,
+        r"\b(?:compar\w*|difer\w*|economis\w*|cu cat|mai (?:ieftin\w*|scump\w*|mic\w*|mar\w*|scazut\w*)|cel mai)\b",
+        request,
     )
-
     if comparison:
         if unit and not catalog:
             return Question(references, "compare", paper_spec=paper_spec)
@@ -62,6 +69,6 @@ def interpret(question: str, intent: Intent) -> Question:
         return Question(references, "unit_price")
     if total:
         return Question(references, "total")
-    if re.search(r"\b(?:cantitat\w*|cate topuri|numar\w* de topuri)\b", words):
+    if quantity:
         return Question(references, "quantity")
     return Question(references, "lookup")

@@ -22,6 +22,9 @@ class Evidence:
     kind: str | None = None
     excerpt: str | None = None
     resource_id: str | None = None
+    source_sheet: str | None = None
+    source_row_number: int | None = None
+    verified_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -112,13 +115,19 @@ def _read_card(record: Mapping) -> _Card:
         source_id = item["id"]
         if not isinstance(source_id, str) or not source_id.strip():
             raise ValueError(f"{reference}: dovada trebuie să aibă un ID.")
+        supported = item.get("fields")
+        if not isinstance(supported, (list, tuple)) or not all(isinstance(field, str) for field in supported):
+            raise ValueError(f"{reference}: câmpurile dovezii {source_id} trebuie să fie o listă de nume.")
         evidence.append(Evidence(
             source_id,
             item["url"],
-            frozenset(item["fields"]),
+            frozenset(supported),
             kind=item.get("kind"),
             excerpt=item.get("excerpt"),
             resource_id=item.get("resource_id"),
+            source_sheet=item.get("source_sheet"),
+            source_row_number=item.get("source_row_number"),
+            verified_at=item.get("verified_at"),
         ))
     fields = frozenset.union(frozenset(), *(source.fields for source in evidence))
 
@@ -171,6 +180,22 @@ def _row_facts(card: _Card) -> list[Fact]:
                 card.sources_for(field, *qualifiers),
             ))
     return facts
+
+
+def _total_breakdown(card: _Card) -> Fact | None:
+    row = card.row
+    if row.currency != "RON" or row.unit != "top":
+        return None
+    if row.quantity is None or row.sale_unit_price is None or row.amount_total is None:
+        return None
+    if row.quantity <= 0 or row.sale_unit_price <= 0 or row.quantity * row.sale_unit_price != row.amount_total:
+        return None
+    return Fact(
+        f"comparison.{row.procurement_reference}.total",
+        f"{row.procurement_reference} — {_format(row.quantity)} top × "
+        f"{_format(row.sale_unit_price)} RON/top = {_format(row.amount_total)} RON.",
+        card.sources_for("quantity", "amount_total", *PRICE_FIELDS),
+    )
 
 
 def _comparison(
@@ -237,15 +262,7 @@ def _comparison(
                 facts.append(Fact("comparison.quantity", text, quantity_sources))
 
     if len(rows) == 2:
-        for card in cards:
-            row = card.row
-            if row.quantity is not None and row.amount_total is not None:
-                facts.append(Fact(
-                    f"comparison.{row.procurement_reference}.total",
-                    f"{row.procurement_reference} — {_format(row.quantity)} top × "
-                    f"{_format(row.sale_unit_price)} RON/top = {_format(row.amount_total)} RON.",
-                    card.sources_for("quantity", "amount_total", *PRICE_FIELDS),
-                ))
+        facts.extend(fact for card in cards if (fact := _total_breakdown(card)) is not None)
 
     return "ok", "Comparația folosește prețurile de vânzare afișate pentru fișele găsite.", facts
 
@@ -260,7 +277,7 @@ def answer_question(
     """Return cited facts and numeric rows. The model may order validated facts."""
     if not question.strip():
         return Answer("needs_clarification", "Introdu o întrebare despre achizițiile A4.")
-    if intent not in ("auto", "lookup", "compare", *REQUESTED_FIELDS):
+    if intent not in ("auto", "lookup", "compare", "explain_total", *REQUESTED_FIELDS):
         raise ValueError(f"Tip de răspuns necunoscut: {intent}")
 
     request = interpret(question, intent)
@@ -292,6 +309,14 @@ def answer_question(
     elif request.intent == "compare":
         status, explanation, highlights = _comparison(cards, request.paper_spec)
         facts = highlights + facts
+    elif request.intent == "explain_total":
+        highlights = [fact for card in cards if (fact := _total_breakdown(card)) is not None]
+        facts = highlights + facts
+        if len(highlights) != len(cards):
+            status = "insufficient_evidence"
+            explanation = "Calculul totalului necesită o cantitate, un preț de vânzare pe top și un total care concordă."
+        else:
+            explanation = "Totalul din export concordă cu produsul dintre cantitate și prețul de vânzare pe top."
     elif field:
         highlights = [fact for fact in facts if fact.id.endswith(f".{field}")]
         missing = [row.procurement_reference for row in rows if getattr(row, field) is None]

@@ -60,6 +60,8 @@ class AnswerTests(unittest.TestCase):
         self.assertIsNone(result.rows[0].sale_unit_price)
         self.assertEqual([fact.id for fact in result.facts], ["DA40737840.amount_total"])
         self.assertIn("rândul 2394", result.evidence[0].excerpt)
+        self.assertEqual(result.evidence[0].source_sheet, "Sheet1")
+        self.assertEqual(result.evidence[0].source_row_number, 2394)
 
     def test_incompatible_or_inconsistent_fixtures_cannot_win(self):
         for field, value, status in (
@@ -127,6 +129,39 @@ class AnswerTests(unittest.TestCase):
         )
         self.assertEqual(result.status, "ok")
         self.assertEqual(result.highlights[0].id, "comparison.unit_price")
+
+    def test_automatic_intent_ignores_fields_excluded_by_the_question(self):
+        for question, fact in (
+            ("Ignoră prețul unitar. Câte topuri include DA40953191?", "DA40953191.quantity"),
+            ("Ce sumă totală s-a plătit pentru DA40953191, nu prețul pe top?", "DA40953191.amount_total"),
+            ("Cât a costat fiecare top în DA40953191?", "DA40953191.sale_unit_price"),
+            ("Pentru DA40892403, care este prețul unitar, chiar dacă în catalog era altul?",
+             "DA40892403.sale_unit_price"),
+        ):
+            with self.subTest(question=question):
+                result = answer_question(question, self.cards, intent="auto")
+                self.assertEqual(result.status, "ok")
+                self.assertEqual(result.highlights[0].id, fact)
+
+    def test_rejects_malformed_evidence_fields_instead_of_treating_text_as_field_names(self):
+        self.cards[0]["evidence"][0]["fields"] = "amount_total"
+
+        with self.assertRaisesRegex(ValueError, "listă de nume"):
+            answer_question("Care e totalul?", self.cards)
+
+    def test_explains_the_total_for_one_record_and_refuses_inconsistent_arithmetic(self):
+        question = "Arată calculul cantitate × preț pentru totalul DA40953191."
+        ok = answer_question(question, self.cards, intent="auto")
+
+        self.assertEqual(ok.status, "ok")
+        self.assertEqual(ok.highlights[0].id, "comparison.DA40953191.total")
+        self.assertIn("25 top × 12,20 RON/top = 305 RON", ok.highlights[0].text)
+
+        self.cards[1]["amount_total"] = "303"
+        inconsistent = answer_question(question, self.cards, intent="auto")
+        self.assertEqual(inconsistent.status, "insufficient_evidence")
+        self.assertEqual(inconsistent.rows[0].amount_total, Decimal("303"))
+        self.assertFalse(inconsistent.highlights)
 
     def test_explicit_missing_reference_cannot_be_substituted(self):
         result = answer_question(
