@@ -14,17 +14,33 @@ NUMERIC = {"amount_total", "quantity", "sale_unit_price", "catalog_unit_price"}
 SPEC = {"unit", "currency", "paper_size", "grammage_gsm", "sheets_per_ream"}
 
 
-def location(source: Mapping) -> tuple | None:
+def _page(source: Mapping) -> tuple[str, str]:
     url = source.get("url")
     if not isinstance(url, str):
         raise ValueError("Lipsește URL-ul dovezii.")
     parsed = urlsplit(url)
     if parsed.scheme != "https" or not parsed.hostname:
         raise ValueError("Sursa trebuie să aibă un URL HTTPS.")
-    page = (parsed.netloc.lower(), parsed.path.rstrip("/"))
-    if source.get("kind") == "sicap_page":
+    host = parsed.hostname.lower()
+    if parsed.port not in (443, None):
+        host += f":{parsed.port}"
+    return host, parsed.path.rstrip("/")
+
+
+# Determine the type of a reviewed URL independently of the card's label.
+PAGE_KINDS = {
+    _page(source): kind for sources in PILOT.values() for kind, source in sources.items()
+}
+
+
+def location(source: Mapping) -> tuple | None:
+    page = _page(source)
+    kind = PAGE_KINDS.get(page, source.get("kind"))
+    if kind == "sicap_page":
         return ("sicap", *page)
-    if source.get("kind") == "seap_export":
+    if kind == "seap_export":
+        if source.get("kind") != kind:
+            return None
         sheet, row = source.get("source_sheet"), source.get("source_row_number")
         if not isinstance(sheet, str) or not sheet or type(row) is not int or row <= 0:
             raise ValueError("Exportul trebuie să indice foaia și numărul rândului.")
@@ -60,11 +76,11 @@ def conflicting_locations(records) -> set[tuple]:
 def mismatch(record: Mapping, source: Mapping) -> str | None:
     """Check a known pilot location and each attributed observation, including its units."""
     ref = record["procurement_reference"]
+    kind = source.get("kind")
+    if kind not in ("seap_export", "sicap_page") or PAGE_KINDS.get(_page(source), kind) != kind:
+        return "location"
     if ref not in PILOT:
         return "location" if location(source) in PILOT_OWNERS else None
-    kind = source.get("kind")
-    if not isinstance(kind, str):
-        return "location"
     expected = PILOT[ref].get(kind)
     if not expected or any(source.get(k) != expected.get(k) for k in (
         "url", "source_sheet", "source_row_number", "resource_id"

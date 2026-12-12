@@ -46,7 +46,7 @@ def main() -> None:
         if args.demo:
             paths = [demo_dir / "a4_pilot.jsonl"]
             request = interpret(args.question, args.intent)
-            if args.da or request.references or request.amount is not None:
+            if args.da or request.include_export_only:
                 paths.append(demo_dir / "a4_export_only.jsonl")
         else:
             paths = [args.cards]

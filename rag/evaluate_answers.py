@@ -73,7 +73,7 @@ def evaluate(selector: FactSelector | None = None, *, reverse: bool = False) -> 
         for case in cases:
             # Mirror --demo. No expected answer is used to select the input cards.
             request = interpret(case.question, "auto")
-            cards = [*pair, partial] if request.references or request.amount is not None else pair
+            cards = [*pair, partial] if request.include_export_only else pair
             if reverse:
                 cards = cards[::-1]
             calls = []

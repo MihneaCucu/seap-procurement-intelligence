@@ -4,12 +4,13 @@ from dataclasses import dataclass
 from decimal import Decimal
 import re
 from typing import Literal, get_args
-import unicodedata
+
+from .authorities import CONSTANTA, HOSPITAL, mentioned_authorities, normalize
 
 
 Intent = Literal[
     "auto", "lookup", "unit_price", "catalog_price", "total", "explain_total", "quantity",
-    "compare", "quantity_ratio", "quantity_difference", "quantity_sum", "compare_total",
+    "compare", "quantity_ratio", "quantity_difference", "quantity_sum", "compare_total", "spend_sum",
 ]
 INTENTS = get_args(Intent)
 
@@ -24,10 +25,18 @@ class Question:
     explain_totals: bool = False
     excluded: tuple[str, ...] = ()
     amount: Decimal | None = None
+    authorities: tuple[str, ...] = ()
+    both: bool = False
+
+    @property
+    def include_export_only(self) -> bool:
+        """The default demo compares two complete cards, with a third for targeted queries."""
+        return bool(self.references or self.amount is not None or CONSTANTA in self.authorities
+                    or self.authorities == (HOSPITAL,))
 
 
 PACK = re.compile(
-    r"\b([0-9]+)\s*(?:de\s+)?(?:coli|foi)\b"
+    r"\b([0-9]+)\s*(?:de\s+)?(?:coli|foi|file)\b"
     r"(?:\s*(?:/|pe\s+|per\s+)\s*top\b)?"
 )
 HIGH = re.compile(r"\b(?:mai (?:mult|scump|mare|mari|ridicat)\w*|maxim\w*)\b")
@@ -39,7 +48,7 @@ EXCLUDED = re.compile(
 )
 MONEY = re.compile(
     r"(?<![\w.,])([0-9]{1,3}(?:[. ][0-9]{3})+(?:,[0-9]{1,2})?|[0-9]+(?:[.,][0-9]{1,2})?)"
-    r"\s*(?:ron|lei)\b(?!\s*(?:/|pe )top)"
+    r"\s*(?:de\s+)?(?:ron|lei)\b(?!\s*(?:/\s*|(?:pe|per)\s+)(?:un\s+)?top\b)"
 )
 
 
@@ -55,14 +64,13 @@ def _references(words: str) -> tuple[str, ...]:
 
 
 def interpret(question: str, intent: Intent) -> Question:
-    normalized = unicodedata.normalize("NFD", question.lower())
-    words = " ".join("".join(c for c in normalized if not unicodedata.combining(c)).split())
+    words = normalize(question)
     excluded = _references(" ".join(EXCLUDED.findall(words)))
     positive = EXCLUDED.sub(" ", words)
     references = _references(positive)
     if set(references).intersection(excluded) or re.search(r"\bda[\s-]*[0-9]+\w*[a-z_]\w*", words):
         return Question((), intent, ("needs_clarification", "Verifică referințele DA solicitate și excluse."))
-    if re.search(r"\b(?:tva|taxa pe valoarea adaugata)\b", words):
+    if re.search(r"\b(?:t[\s.]*v[\s.]*a|tax(?:a|ei) pe valoare(?:a)? adaugata)\b", words):
         return Question(references, intent, (
             "insufficient_evidence", "Fișele pilotului nu confirmă regimul TVA al prețurilor afișate."
         ), excluded=excluded)
@@ -72,7 +80,7 @@ def interpret(question: str, intent: Intent) -> Question:
         return Question(references, intent, (
             "needs_clarification", "Pilotul compară valori în RON. Dorești sumele publicate în lei?"
         ))
-    if re.search(r"(?:\b(?:pe|per|o|un)\s+|/\s*)(?:coala|foaie|bax|cutie|kg|palet)\b", request):
+    if re.search(r"(?:\b(?:pe|per|o|un|unui)\s+|/\s*)(?:coala|foaie|bax|cutie|kg|palet)\b", request):
         return Question(references, intent, (
             "needs_clarification", "Unitatea de preț din pilot este topul. Dorești prețul pe top?"
         ))
@@ -91,6 +99,9 @@ def interpret(question: str, intent: Intent) -> Question:
     # Distinguish the requested metric from background conditions and packaging.
     primary = re.sub(r"^(?:daca|desi)\b[^,]+,\s*", "", PACK.sub(" ", request))
     main = re.split(r"\b(?:daca|desi|chiar daca|si de ce|si ce explica)\b", primary, maxsplit=1)[0]
+    if MONEY.search(main):
+        # A purchase's given total can qualify a request for its quantity or unit price.
+        main = re.sub(r"\b(?:cu |in )?(?:valoarea? totala|totalul|suma totala) (?:de )?(?=\d)", " ", main)
     if intent == "auto":
         inferred = _infer_intent(main, request)
         if inferred is None:
@@ -99,11 +110,24 @@ def interpret(question: str, intent: Intent) -> Question:
                 "cantitatea, valoarea totală sau prețul de catalog."
             ))
         intent = inferred
-    amounts = {_amount(v) for v in MONEY.findall(request)} if intent == "explain_total" else set()
+    authorities = mentioned_authorities(request)
+    if authorities is None:
+        return Question(references, intent, (
+            "needs_clarification", "Indică referința DA pentru instituția solicitată."
+        ))
+    amounts = {_amount(v) for v in MONEY.findall(request)}
     if len(amounts) > 1:
         return Question(references, intent, ("needs_clarification", "Precizează un singur total de verificat."))
+    both = bool(re.search(r"\b(?:ambele|ambelor|cele doua|celor doua)\b", request))
+    if intent == "total" and (
+        re.search(r"\b(?:impreuna|cumulat\w*|insumat\w*|combinat\w*|la un loc)\b", request)
+        or (re.search(r"\b(?:suma totala|valoarea totala|in total|totalul)\b", main)
+            and (both or max(len(references), len(authorities)) >= 2 or "achizitiilor" in main))
+    ):
+        intent = "spend_sum"
     return Question(
-        references, intent, paper_spec=paper_spec, excluded=excluded, amount=next(iter(amounts), None),
+        references, intent, authorities=authorities, both=both, paper_spec=paper_spec,
+        excluded=excluded, amount=next(iter(amounts), None),
         highest=bool(HIGH.search(main)),
         explain_totals=bool(re.search(r"\b(?:explic\w*|de ce)\b.*\btotal\w*", request)),
     )

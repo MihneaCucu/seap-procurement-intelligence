@@ -6,6 +6,7 @@ from decimal import Decimal
 import re
 from typing import Literal
 
+from .authorities import HOSPITAL, PILOT_AUTHORITIES, authority_name
 from .provenance import SPEC, conflicting_locations, location, mismatch
 from .question import INTENTS, Intent, Question, interpret
 
@@ -277,6 +278,19 @@ def _quantity_sum(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
     return "ok", "Am însumat cantitățile din fișele selectate.", [fact]
 
 
+def _spend_sum(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
+    if len(cards) < 2:
+        return "needs_clarification", "Alege cel puțin două achiziții pentru însumare.", []
+    if any(c.row.amount_total is None for c in cards):
+        return "insufficient_evidence", "Lipsește cel puțin un total. Nu putem calcula suma completă.", []
+    if any(c.row.currency != "RON" for c in cards):
+        return "needs_clarification", "Alege fișe cu totalurile în RON.", []
+    amount = sum(c.row.amount_total for c in cards)
+    sources = tuple(source for c in cards for source in c.sources_for("amount_total", "currency"))
+    message = f"Cele {len(cards)} achiziții însumează {_format(amount)} RON."
+    return "ok", "Am însumat valorile totale publicate.", [Fact("comparison.spend_sum", message, sources)]
+
+
 def _compare_totals(cards: tuple[_Card, ...], highest: bool) -> tuple[Status, str, list[Fact]]:
     if len(cards) < 2 or any(c.row.amount_total is None for c in cards):
         return "insufficient_evidence", "Comparația necesită cel puțin două fișe cu totaluri documentate.", []
@@ -350,6 +364,29 @@ def _comparison(cards: tuple[_Card, ...], request: Question) -> tuple[Status, st
     return "ok", "Comparația folosește prețurile de vânzare afișate pentru fișele găsite.", facts
 
 
+def _by_authority(records: Sequence[Mapping], request: Question) -> list[Mapping] | Answer:
+    names = [authority_name(record) for record in records]
+    for record, name in zip(records, names):
+        expected = PILOT_AUTHORITIES.get(record["procurement_reference"])
+        if expected and name and name != expected:
+            return Answer("insufficient_evidence", "Instituția nu corespunde referinței DA din pilot.")
+    selected = set()
+    for wanted in request.authorities:
+        if wanted == HOSPITAL:
+            matches = {name for name in names if name.startswith(("spital ", "spitalul "))}
+        else:
+            matches = {wanted}.intersection(names)
+        if not matches:
+            return Answer("no_match", "Nu am găsit instituția cerută în fișele selectate.")
+        if len(matches) > 1:
+            return Answer("needs_clarification", "Precizează localitatea spitalului sau referința DA.")
+        selected.update(matches)
+    result = [record for record, name in zip(records, names) if name in selected]
+    if request.references and len(result) != len(records):
+        return Answer("no_match", "Referințele DA și instituțiile cerute nu corespund.")
+    return result
+
+
 def _scope_cards(records: Sequence[Mapping], request: Question) -> tuple[_Card, ...] | Answer:
     """Restrict the answer to supported records before making any facts available."""
     for record in records:
@@ -368,6 +405,14 @@ def _scope_cards(records: Sequence[Mapping], request: Question) -> tuple[_Card, 
     if not records:
         return Answer("no_match", "Nu am găsit o fișă potrivită în extrasul A4 disponibil.")
 
+    if request.issue:
+        return Answer(*request.issue)
+    if request.authorities:
+        filtered = _by_authority(records, request)
+        if isinstance(filtered, Answer):
+            return filtered
+        records = filtered
+
     conflicts = conflicting_locations(records)
     cards = tuple(_read_card(record, conflicts) for record in records)
     if any(card.incompatible for card in cards):
@@ -379,6 +424,8 @@ def _scope_cards(records: Sequence[Mapping], request: Question) -> tuple[_Card, 
         if len(matches) > 1 or len(references) > 1:
             return Answer("needs_clarification", "Precizează o singură referință DA pentru acest total.")
         cards = matches
+    if request.both and len(cards) != 2:
+        return Answer("needs_clarification", "Precizează cele două referințe DA.")
     return cards
 
 
@@ -417,8 +464,6 @@ def answer_question(
     issues = [card.issue for card in cards if card.issue]
     if issues:
         status, explanation = "insufficient_evidence", " ".join(issues)
-    elif request.issue:
-        status, explanation = request.issue
     elif any(value is not None for value in request.paper_spec) and any(
         card.paper_spec is None for card in cards
     ):
@@ -431,6 +476,9 @@ def answer_question(
     ):
         status = "needs_clarification"
         explanation = "Fișele recuperate nu corespund specificațiilor cerute în întrebare."
+    elif request.intent == "spend_sum":
+        status, explanation, highlights = _spend_sum(cards)
+        facts = highlights + facts
     elif request.intent == "compare_total":
         status, explanation, highlights = _compare_totals(cards, request.highest)
         facts = highlights + facts
