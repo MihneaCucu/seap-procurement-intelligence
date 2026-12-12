@@ -7,7 +7,8 @@ import unicodedata
 
 
 Intent = Literal[
-    "auto", "lookup", "unit_price", "catalog_price", "total", "explain_total", "quantity", "compare", "quantity_ratio"
+    "auto", "lookup", "unit_price", "catalog_price", "total", "explain_total", "quantity",
+    "compare", "quantity_ratio", "quantity_difference",
 ]
 INTENTS = get_args(Intent)
 
@@ -18,6 +19,17 @@ class Question:
     intent: Intent
     issue: tuple[Literal["insufficient_evidence", "needs_clarification"], str] | None = None
     paper_spec: tuple[str | None, int | None, int | None] = (None, None, None)
+    highest: bool = False
+    explain_totals: bool = False
+
+
+# Remove the sheet count from intent detection so "coli pe top" is not a unit price.
+PACK = re.compile(
+    r"\b([0-9]+)\s*(?:de\s+)?(?:coli|foi)\b"
+    r"(?:\s*(?:/|pe\s+|per\s+)\s*top\b)?"
+)
+HIGH = re.compile(r"\b(?:mai (?:mult|scump|mar|ridicat)\w*|maxim\w*)\b")
+LOW = re.compile(r"\b(?:mai (?:putin|ieftin|mic|scazut)\w*|minim\w*)\b")
 
 
 def interpret(question: str, intent: Intent) -> Question:
@@ -42,47 +54,65 @@ def interpret(question: str, intent: Intent) -> Question:
         return Question(references, intent, (
             "needs_clarification", "Unitatea de preț din pilot este topul. Dorești prețul pe top?"
         ))
-    format_match = re.search(r"\ba[0-6]\b", request)
-    weight_match = re.search(r"\b([0-9]+)\s*(?:g|gr|gsm)(?:\s*/\s*m(?:2|²|p))?\b", request)
-    pack_match = re.search(r"\b([0-9]+)\s*(?:de\s+)?(?:coli|foi)\s*(?:/|pe\s+|per\s+)\s*top\b", request)
+    formats = set(re.findall(r"\ba[0-6]\b", request))
+    weights = set(re.findall(r"\b([0-9]+)\s*(?:g|gr|gsm)(?:\s*/\s*m(?:2|²|p))?\b", request))
+    packs = set(PACK.findall(request))
+    if any(len(values) > 1 for values in (formats, weights, packs)):
+        return Question(references, intent, (
+            "needs_clarification", "Alege un singur format, gramaj și număr de coli pe top."
+        ))
     paper_spec = (
-        format_match[0].upper() if format_match else None,
-        int(weight_match[1]) if weight_match else None,
-        int(pack_match[1]) if pack_match else None,
+        next(iter(formats)).upper() if formats else None,
+        int(next(iter(weights))) if weights else None,
+        int(next(iter(packs))) if packs else None,
     )
     if intent == "auto":
-        inferred = _infer_intent(request)
+        inferred = _infer_intent(PACK.sub(" ", request))
         if inferred is None:
             return Question(references, "auto", (
-                "needs_clarification", "Pentru comparația A4, precizează dacă vrei prețul de vânzare pe top."
+                "needs_clarification", "Precizează ce dorești să afli despre achiziție. Poți cere prețul pe top, "
+                "cantitatea, valoarea totală sau prețul de catalog."
             ))
         intent = inferred
-    return Question(references, intent, paper_spec=paper_spec)
+    return Question(
+        references, intent, paper_spec=paper_spec,
+        highest=bool(HIGH.search(request)),
+        explain_totals=bool(re.search(r"\b(?:explic\w*|de ce)\b.*\btotal\w*", request)),
+    )
 
 
 def _infer_intent(request: str) -> Intent | None:
-    unit = re.search(r"\b(?:pe top|per top|ron/top|lei/top|unui top|un top|fiecare top|unitar\w*|pe unitate)\b", request)
+    unit = re.search(
+        r"\b(?:pe top|per top|ron/top|lei/top|unui top|un top|fiecare top|topul(?:ui)?|"
+        r"unitar\w*|pe unitate|pret\w* (?:de |la )?vanzare)\b", request
+    )
     total = re.search(r"\b(?:total\w*|suma|valoarea achizitiei)\b", request)
-    catalog = re.search(r"\b(?:catalog\w*)\b", request)
+    catalog = re.search(r"\bcatalog\w*\b", request)
     quantity = re.search(r"\b(?:cantitat\w*|cate topuri|numar\w* de topuri)\b", request)
     calculation = re.search(r"\b(?:calcul\w*|ecuat\w*|inmult\w*)\b", request)
     if calculation and (total or (unit and quantity)):
         return "explain_total"
     if re.search(r"\b(?:de cate ori|raportul|raport)\b.*\b(?:topuri\w*|cantitat\w*)\b", request):
         return "quantity_ratio"
-    comparison = re.search(
-        r"\b(?:compar\w*|difer\w*|economis\w*|cu cat|cel mai|"
-        r"mai (?:putin\w*|mult\w*|ieftin\w*|scump\w*|mic\w*|mar\w*|scazut\w*))\b",
-        request,
-    )
-    if comparison:
-        return "compare" if unit and not catalog else None
+    if re.search(r"\bcu cate topuri\b", request) or (
+        quantity and re.search(r"\b(?:difer\w*|compar\w*)\b", request)
+    ):
+        return "quantity_difference"
+    if quantity and not (catalog or total or unit):
+        return "quantity"
+    high, low = HIGH.search(request), LOW.search(request)
+    if high or low or re.search(r"\b(?:compar\w*|difer\w*|economis\w*|cu cat|cel mai)\b", request):
+        if (high and low) or catalog:
+            return None
+        return "compare" if unit or re.search(r"\btop\b", request) else None
     if catalog:
         return "catalog_price"
-    if unit:
+    if unit and not (quantity or total):
         return "unit_price"
-    if total:
+    if total and not unit:
         return "total"
-    if quantity:
-        return "quantity"
-    return "lookup"
+    if re.fullmatch(r"\s*(?:caut\s+)?da[\s-]*[0-9]+[.?! ]*", request) or re.search(
+        r"\b(?:datele|detalii\w*|informatii\w*|rezumat\w*|arata fisa)\b", request
+    ):
+        return "lookup"
+    return None

@@ -1,0 +1,45 @@
+"""Regression tests for the answer evaluation, without a model server."""
+
+from dataclasses import replace
+import unittest
+
+from rag.answer import Answer, Evidence, Fact
+from rag.benchmark_local import Case
+from rag.evaluate_answers import check_answer, evaluate
+
+
+class EvaluationTests(unittest.TestCase):
+    def test_all_questions_through_answer_layer(self):
+        results = evaluate()
+        self.assertEqual(len(results), 24)
+        for result in results:
+            with self.subTest(question=result["question"]):
+                self.assertEqual(result["errors"], [])
+                self.assertEqual(result["selector_calls"], 0)
+
+    def test_selector_failure_is_visible_even_when_local_calculation_is_correct(self):
+        def unavailable(*_):
+            raise RuntimeError("offline")
+
+        results = evaluate(unavailable)
+        failures = [r for r in results if r["errors"]]
+        self.assertEqual(len(failures), 3)
+        for failure in failures:
+            self.assertEqual(failure["selector_calls"], 1)
+            self.assertEqual(failure["errors"], ["model_unavailable"])
+
+    def test_correct_fact_id_alone_is_insufficient(self):
+        case = Case("Prețul pe top în DA40892403?", "DA40892403.sale_unit_price")
+        fact = Fact(case.expected, "DA40892403 — preț de vânzare 11,95 RON/top.", ("DA40892403.sicap",))
+        source = Evidence("DA40892403.sicap", "https://www.e-licitatie.ro/pub/direct-acquisition/view/122694841",
+                          frozenset({"sale_unit_price", "unit", "currency"}))
+        answer = Answer("ok", "", highlights=(fact,), evidence=(source,))
+        self.assertEqual(check_answer(case, answer), [])
+        for faulty in (
+            replace(answer, highlights=(replace(fact, text=fact.text.replace("11,95", "12,20")),)),
+            replace(answer, highlights=(replace(fact, evidence_ids=("DA40953191.sicap",)),)),
+            replace(answer, evidence=(replace(source, url=source.url.replace("122694841", "122760109")),)),
+            replace(answer, evidence=()),
+        ):
+            with self.subTest(answer=faulty):
+                self.assertTrue(check_answer(case, faulty))

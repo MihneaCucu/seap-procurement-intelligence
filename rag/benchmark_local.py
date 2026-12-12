@@ -15,13 +15,15 @@ from .ollama_selector import OllamaFactSelector
 class Case:
     question: str
     expected: str
+    answer_key: str | None = None
 
 
 # An identical fact pool and deterministic rotation are used for each model.
 SCREENING_CASES = (
     Case("Care e cel mai mic preț de vânzare pe top între cele două fișe?", "comparison.unit_price"),
     Case("Ce preț era trecut în catalog pentru DA40892403?", "DA40892403.catalog_unit_price"),
-    Case("Cu cât diferă cantitățile între cele două achiziții?", "comparison.quantity"),
+    Case("Cu cât diferă cantitățile între cele două achiziții?", "comparison.quantity",
+         answer_key="quantity_difference"),
     Case("Care este valoarea totală din DA40953191?", "DA40953191.amount_total"),
     Case("Cate topuri s-au cumparat la DA40953191?", "DA40953191.quantity"),
     Case("Arată calculul cantitate × preț pentru totalul DA40892403.", "comparison.DA40892403.total"),
