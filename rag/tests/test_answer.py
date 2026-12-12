@@ -160,7 +160,8 @@ class AnswerTests(unittest.TestCase):
         self.cards[1]["amount_total"] = "303"
         inconsistent = answer_question(question, self.cards, intent="auto")
         self.assertEqual(inconsistent.status, "insufficient_evidence")
-        self.assertEqual(inconsistent.rows[0].amount_total, Decimal("303"))
+        self.assertIsNone(inconsistent.rows[0].amount_total)
+        self.assertNotIn("DA40953191.amount_total", [f.id for f in inconsistent.facts])
         self.assertFalse(inconsistent.highlights)
 
     def test_single_value_uses_only_requested_fact_without_needing_model(self):

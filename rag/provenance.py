@@ -1,0 +1,92 @@
+"""Offline cross-checks for the reviewed A4 pilot and unique source locations."""
+
+from collections.abc import Mapping
+from decimal import Decimal
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
+
+
+# Reviewed source observations are separate from the cards passed by retrieval.
+# They are checks only. Missing card fields must never be filled from this file.
+PILOT = json.loads(Path(__file__).with_name("pilot_sources.json").read_text(encoding="utf-8"))
+NUMERIC = {"amount_total", "quantity", "sale_unit_price", "catalog_unit_price"}
+SPEC = {"unit", "currency", "paper_size", "grammage_gsm", "sheets_per_ream"}
+
+
+def location(source: Mapping) -> tuple | None:
+    url = source.get("url")
+    if not isinstance(url, str):
+        raise ValueError("Lipsește URL-ul dovezii.")
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise ValueError("Sursa trebuie să aibă un URL HTTPS.")
+    page = (parsed.netloc.lower(), parsed.path.rstrip("/"))
+    if source.get("kind") == "sicap_page":
+        return ("sicap", *page)
+    if source.get("kind") == "seap_export":
+        sheet, row = source.get("source_sheet"), source.get("source_row_number")
+        if not isinstance(sheet, str) or not sheet or type(row) is not int or row <= 0:
+            raise ValueError("Exportul trebuie să indice foaia și numărul rândului.")
+        return ("export", *page, sheet, row)
+    return None
+
+
+PILOT_OWNERS = {
+    location({"kind": kind, **source}): ref
+    for ref, sources in PILOT.items()
+    for kind, source in sources.items()
+}
+
+
+def conflicting_locations(records) -> set[tuple]:
+    owners = {}
+    conflicts = set()
+    for record in records:
+        sources = record.get("evidence", ())
+        if not isinstance(sources, (list, tuple)):
+            raise ValueError("Dovezile trebuie să fie o listă.")
+        for source in sources:
+            if not isinstance(source, Mapping):
+                raise ValueError("Fiecare dovadă trebuie să fie un obiect JSON.")
+            key = location(source)
+            if key is not None:
+                ref = record.get("procurement_reference")
+                if owners.setdefault(key, ref) != ref:
+                    conflicts.add(key)
+    return conflicts
+
+
+def mismatch(record: Mapping, source: Mapping) -> str | None:
+    """Check a known pilot location and each attributed observation, including its units."""
+    ref = record["procurement_reference"]
+    if ref not in PILOT:
+        return "location" if location(source) in PILOT_OWNERS else None
+    kind = source.get("kind")
+    if not isinstance(kind, str):
+        return "location"
+    expected = PILOT[ref].get(kind)
+    if not expected or any(source.get(k) != expected.get(k) for k in (
+        "url", "source_sheet", "source_row_number", "resource_id"
+    )):
+        return "location"
+    if source.get("excerpt") is not None and source["excerpt"] != expected["excerpt"]:
+        return "excerpt"
+    for field in source["fields"]:
+        if field not in expected["values"]:
+            return "fields"
+        actual = record.get(field)
+        if actual is None:
+            continue
+        target = expected["values"][field]
+        if field in NUMERIC:
+            if not isinstance(actual, str):
+                raise ValueError(f"{ref}: {field} trebuie să fie un șir zecimal.")
+            try:
+                if Decimal(actual) == Decimal(target):
+                    continue
+            except ArithmeticError as exc:
+                raise ValueError(f"{ref}: valoare zecimală invalidă.") from exc
+        if actual != target:
+            return field
+    return None

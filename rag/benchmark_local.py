@@ -15,15 +15,13 @@ from .ollama_selector import OllamaFactSelector
 class Case:
     question: str
     expected: str
-    answer_key: str | None = None
 
 
 # An identical fact pool and deterministic rotation are used for each model.
 SCREENING_CASES = (
     Case("Care e cel mai mic preț de vânzare pe top între cele două fișe?", "comparison.unit_price"),
     Case("Ce preț era trecut în catalog pentru DA40892403?", "DA40892403.catalog_unit_price"),
-    Case("Cu cât diferă cantitățile între cele două achiziții?", "comparison.quantity",
-         answer_key="quantity_difference"),
+    Case("Cu cât diferă cantitățile între cele două achiziții?", "comparison.quantity_difference"),
     Case("Care este valoarea totală din DA40953191?", "DA40953191.amount_total"),
     Case("Cate topuri s-au cumparat la DA40953191?", "DA40953191.quantity"),
     Case("Arată calculul cantitate × preț pentru totalul DA40892403.", "comparison.DA40892403.total"),
@@ -53,13 +51,22 @@ FINAL_CASES = (
 SUITES = {"screening": SCREENING_CASES, "final": FINAL_CASES}
 
 
-def evaluate(model: str, cases: tuple[Case, ...], *, port: int, cpu_only: bool) -> dict:
+def candidate_facts():
+    """Use one question-independent pool for both suites, including both quantity operations."""
     fixtures = Path(__file__).with_name("tests")
     cards = [json.loads(line) for line in (fixtures / "a4_pilot.jsonl").read_text(encoding="utf-8").splitlines()]
     export = json.loads((fixtures / "a4_export_only.jsonl").read_text(encoding="utf-8"))
     facts = answer_question("Compară prețul pe top.", cards, intent="compare").facts
     facts += answer_question("Valoarea totală.", [export]).facts
+    difference = answer_question("Cu câte topuri diferă cantitățile?", cards, intent="quantity_difference")
+    return facts + difference.highlights
+
+
+def evaluate(model: str, cases: tuple[Case, ...], *, port: int, cpu_only: bool) -> dict:
+    facts = candidate_facts()
     valid_ids = {fact.id for fact in facts}
+    if len(valid_ids) != len(facts) or any(c.expected not in valid_ids for c in cases):
+        raise ValueError("Lista de fapte conține duplicate sau lipsește o țintă de evaluare.")
     select = OllamaFactSelector(model=model, port=port, timeout=60, cpu_only=cpu_only)
 
     details = []
@@ -69,7 +76,7 @@ def evaluate(model: str, cases: tuple[Case, ...], *, port: int, cpu_only: bool) 
         selected, error = [], None
         try:
             selected = list(select(case.question, facts[offset:] + facts[:offset]))
-            if not selected or len(set(selected)) != len(selected) or not valid_ids.issuperset(selected):
+            if not 1 <= len(selected) <= 3 or len(set(selected)) != len(selected) or not valid_ids.issuperset(selected):
                 raise ValueError("ID-uri de fapte duplicate, absente sau necunoscute.")
         except (RuntimeError, ValueError) as failure:
             error = str(failure)
@@ -89,7 +96,7 @@ def evaluate(model: str, cases: tuple[Case, ...], *, port: int, cpu_only: bool) 
     top3 = sum(detail["expected"] in detail["selected"]
                for detail in details if detail["error"] is None)
     result = {
-        "model": model, "total": len(cases), "attempted": len(details), "valid": len(timed),
+        "candidate_count": len(facts), "model": model, "total": len(cases), "attempted": len(details), "valid": len(timed),
         "top1": top1, "top3": top3, "median_seconds": round(median(timed), 3) if timed else None,
         "p95_seconds": round(quantiles(timed, n=20, method="inclusive")[-1], 3) if len(timed) > 1 else None,
         "cases": details,

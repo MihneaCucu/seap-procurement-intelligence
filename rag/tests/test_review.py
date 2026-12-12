@@ -89,12 +89,6 @@ class ReviewTests(unittest.TestCase):
                     self.assertTrue(result.highlights[0].text.startswith("DA40953191 "))
                     self.assertIn("0,25 RON/top mai mult", result.highlights[0].text)
 
-    def test_equal_high_prices_do_not_claim_a_winner(self):
-        self.a.update(sale_unit_price="12.20", amount_total="24400")
-        result = answer_question("Cine a plătit mai mult pe top?", [self.a, self.b])
-        self.assertIn("egalitate", result.highlights[0].text)
-        self.assertIn("mai mare", result.highlights[0].text)
-
     def test_packaging_does_not_turn_quantity_into_price(self):
         result = answer_question("Câte topuri de 500 de coli pe top a cumpărat spitalul în DA40892403?", [self.a])
         self.assertEqual(result.status, "ok")

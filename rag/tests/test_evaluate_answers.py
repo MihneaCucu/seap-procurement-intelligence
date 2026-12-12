@@ -4,8 +4,8 @@ from dataclasses import replace
 import unittest
 
 from rag.answer import Answer, Evidence, Fact
-from rag.benchmark_local import Case
-from rag.evaluate_answers import check_answer, evaluate
+from rag.benchmark_local import Case, SCREENING_CASES, candidate_facts
+from rag.evaluate_answers import LOCATIONS, check_answer, evaluate
 
 
 class EvaluationTests(unittest.TestCase):
@@ -43,3 +43,11 @@ class EvaluationTests(unittest.TestCase):
         ):
             with self.subTest(answer=faulty):
                 self.assertTrue(check_answer(case, faulty))
+
+    def test_correct_first_highlight_cannot_hide_a_broken_secondary_citation(self):
+        case = SCREENING_CASES[0]
+        lead = next(f for f in candidate_facts() if f.id == case.expected)
+        sources = tuple(Evidence(key, LOCATIONS[key][0], frozenset()) for key in lead.evidence_ids)
+        invalid = Fact("other", "Altă valoare", ("unresolved",))
+        answer = Answer("ok", "", facts=(lead, invalid), highlights=(lead,), evidence=sources)
+        self.assertIn("unresolved citation", check_answer(case, answer))

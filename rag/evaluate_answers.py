@@ -10,8 +10,7 @@ from .ollama_selector import DEFAULT_MODEL, OllamaFactSelector
 from .question import interpret
 
 
-# Independent expectations for the pilot. Both quantity questions use the same
-# selector ID, but the answer must distinguish an absolute difference from a ratio.
+# Expected text, citations and locations are independent of the runtime formatter.
 A, B = "DA40892403.sicap", "DA40953191.sicap"
 EXPECTED = {
     "DA40892403.sale_unit_price": ("DA40892403 — preț de vânzare 11,95 RON/top.", {A}),
@@ -28,7 +27,7 @@ EXPECTED = {
         "DA40892403 are cel mai mic preț de vânzare afișat, cu 0,25 RON/top mai puțin decât DA40953191.", {A, B}
     ),
     "comparison.quantity": ("DA40892403 a avut o cantitate de 80 de ori mai mare decât DA40953191.", {A, B}),
-    "quantity_difference": ("Diferența dintre DA40892403 și DA40953191 este de 1975 topuri.", {A, B}),
+    "comparison.quantity_difference": ("Diferența dintre DA40892403 și DA40953191 este de 1975 topuri.", {A, B}),
 }
 SICAP = "https://www.e-licitatie.ro/pub/direct-acquisition/view/"
 EXPORT = "https://data.gov.ro/dataset/e8d22de4-f8ce-4b42-8561-98d2481ddef9/resource/57dc5b3c-137e-4566-ac7f-ab0fa5f38280"
@@ -48,19 +47,24 @@ def check_answer(case: Case, answer: Answer) -> list[str]:
     if not answer.highlights:
         return [*errors, "missing highlight"]
     lead = answer.highlights[0]
-    text, sources = EXPECTED[case.answer_key or case.expected]
+    text, sources = EXPECTED[case.expected]
     if lead.id != case.expected or lead.text != text:
         errors.append("incorrect answer")
     if set(lead.evidence_ids) != sources:
         errors.append("incorrect citations")
     locations = {e.id: (e.url, e.source_sheet, e.source_row_number) for e in answer.evidence}
-    for source in sorted(sources):
-        if locations.get(source) != LOCATIONS[source]:
+    cited = set()
+    for fact in (*answer.highlights, *answer.facts):
+        cited.update(fact.evidence_ids)
+        if not fact.evidence_ids or any(key not in locations for key in fact.evidence_ids):
+            errors.append("unresolved citation")
+    for source in sorted(cited | sources):
+        if source not in LOCATIONS or locations.get(source) != LOCATIONS[source]:
             errors.append(f"incorrect source location for {source}")
     return errors
 
 
-def evaluate(selector: FactSelector | None = None) -> list[dict]:
+def evaluate(selector: FactSelector | None = None, *, reverse: bool = False) -> list[dict]:
     fixtures = Path(__file__).with_name("tests")
     pair = [json.loads(line) for line in (fixtures / "a4_pilot.jsonl").read_text(encoding="utf-8").splitlines()]
     partial = json.loads((fixtures / "a4_export_only.jsonl").read_text(encoding="utf-8"))
@@ -68,12 +72,18 @@ def evaluate(selector: FactSelector | None = None) -> list[dict]:
     for suite, cases in SUITES.items():
         for case in cases:
             # Mirror --demo. No expected answer is used to select the input cards.
-            cards = [*pair, partial] if interpret(case.question, "auto").references else pair
+            request = interpret(case.question, "auto")
+            cards = [*pair, partial] if request.references or request.amount is not None else pair
+            if reverse:
+                cards = cards[::-1]
             calls = []
 
             def track_selection(question, facts):
-                calls.append(question)
-                return selector(question, facts)
+                calls.append([])
+                selected = selector(question, facts)
+                if isinstance(selected, (list, tuple)):
+                    calls[-1] = list(selected)
+                return selected
 
             answer = answer_question(case.question, cards, select_facts=track_selection if selector else None)
             lead = answer.highlights[0] if answer.highlights else None
@@ -82,6 +92,9 @@ def evaluate(selector: FactSelector | None = None) -> list[dict]:
                 "expected": case.expected, "actual": lead.id if lead else None,
                 "answer": lead.text if lead else answer.explanation,
                 "citations": lead.evidence_ids if lead else (), "selector_calls": len(calls),
+                "order": "reversed" if reverse else "original",
+                "selected": calls[0] if calls else None,
+                "selector_top1": (answer.status == "ok" and calls[0][:1] == [case.expected]) if calls else None,
                 "errors": check_answer(case, answer),
             })
     return results
@@ -97,14 +110,19 @@ def main() -> None:
     selector = None
     if args.ollama:
         selector = OllamaFactSelector(model=args.ollama, port=args.ollama_port, timeout=60, cpu_only=args.ollama_cpu)
-    results = evaluate(selector)
+    results = []
+    for reverse in (False, True):
+        group = evaluate(selector, reverse=reverse)
+        results.extend(group)
+        for suite in SUITES:
+            cases = [r for r in group if r["suite"] == suite]
+            print(f"{group[0]['order']} {suite}: {sum(not r['errors'] for r in cases)}/{len(cases)}")
     failures = [r for r in results if r["errors"]]
     for failure in failures:
         print(failure["question"], failure["errors"])
-    for suite in SUITES:
-        cases = [r for r in results if r["suite"] == suite]
-        print(f"{suite}: {sum(not r['errors'] for r in cases)}/{len(cases)}")
-    print("Selector calls:", sum(r["selector_calls"] for r in results))
+    ranked = [r for r in results if r["selector_calls"]]
+    if ranked:
+        print(f"Selector top 1 on routed calls: {sum(r['selector_top1'] for r in ranked)}/{len(ranked)}")
     if args.output:
         report = {"scope": "answer_question on preselected A4 cards", "model": args.ollama, "cases": results}
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

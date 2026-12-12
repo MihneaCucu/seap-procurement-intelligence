@@ -1,0 +1,69 @@
+{
+  "DA40892403": {
+    "seap_export": {
+      "url": "https://data.gov.ro/dataset/e8d22de4-f8ce-4b42-8561-98d2481ddef9/resource/57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
+      "resource_id": "57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
+      "source_sheet": "Sheet1",
+      "source_row_number": 148536,
+      "excerpt": "Sheet1, rândul 148536, achiziția DA40892403. Exportul T3 2026 indică 23900.00 RON.",
+      "values": {
+        "amount_total": "23900",
+        "currency": "RON"
+      }
+    },
+    "sicap_page": {
+      "url": "https://www.e-licitatie.ro/pub/direct-acquisition/view/122694841",
+      "excerpt": "Hârtie A4, 80 g/m², 500 coli/top. Cantitate oferită 2000 topuri. Preț de vânzare 11.95 RON/top. Preț de catalog 12.20 RON/top.",
+      "values": {
+        "catalog_unit_price": "12.20",
+        "currency": "RON",
+        "grammage_gsm": 80,
+        "paper_size": "A4",
+        "quantity": "2000",
+        "sale_unit_price": "11.95",
+        "sheets_per_ream": 500,
+        "unit": "top"
+      }
+    }
+  },
+  "DA40953191": {
+    "seap_export": {
+      "url": "https://data.gov.ro/dataset/e8d22de4-f8ce-4b42-8561-98d2481ddef9/resource/57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
+      "resource_id": "57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
+      "source_sheet": "Sheet1",
+      "source_row_number": 570117,
+      "excerpt": "Sheet1, rândul 570117, achiziția DA40953191. Exportul T3 2026 indică 305.00 RON.",
+      "values": {
+        "amount_total": "305",
+        "currency": "RON"
+      }
+    },
+    "sicap_page": {
+      "url": "https://www.e-licitatie.ro/pub/direct-acquisition/view/122760109",
+      "excerpt": "Hârtie A4, 80 g/m², 500 coli/top. Cantitate oferită 25 topuri. Preț de vânzare 12.20 RON/top. Preț de catalog 12.20 RON/top.",
+      "values": {
+        "catalog_unit_price": "12.20",
+        "currency": "RON",
+        "grammage_gsm": 80,
+        "paper_size": "A4",
+        "quantity": "25",
+        "sale_unit_price": "12.20",
+        "sheets_per_ream": 500,
+        "unit": "top"
+      }
+    }
+  },
+  "DA40737840": {
+    "seap_export": {
+      "url": "https://data.gov.ro/dataset/e8d22de4-f8ce-4b42-8561-98d2481ddef9/resource/57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
+      "resource_id": "57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
+      "source_sheet": "Sheet1",
+      "source_row_number": 2394,
+      "excerpt": "Sheet1, rândul 2394, achiziția DA40737840. Exportul indică o valoare de 800,50 RON. Titlul menționează 500 coli/top ca ambalaj.",
+      "values": {
+        "amount_total": "800.50",
+        "currency": "RON"
+      }
+    }
+  }
+}
