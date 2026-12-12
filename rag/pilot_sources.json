@@ -5,6 +5,7 @@
       "resource_id": "57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
       "source_sheet": "Sheet1",
       "source_row_number": 148536,
+      "award_date": "2026-07-29",
       "excerpt": "Sheet1, rândul 148536, achiziția DA40892403. Exportul T3 2026 indică 23900.00 RON.",
       "values": {
         "amount_total": "23900",
@@ -32,6 +33,7 @@
       "resource_id": "57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
       "source_sheet": "Sheet1",
       "source_row_number": 570117,
+      "award_date": "2026-08-07",
       "excerpt": "Sheet1, rândul 570117, achiziția DA40953191. Exportul T3 2026 indică 305.00 RON.",
       "values": {
         "amount_total": "305",
@@ -59,6 +61,7 @@
       "resource_id": "57dc5b3c-137e-4566-ac7f-ab0fa5f38280",
       "source_sheet": "Sheet1",
       "source_row_number": 2394,
+      "award_date": "2026-07-02",
       "excerpt": "Sheet1, rândul 2394, achiziția DA40737840. Exportul indică o valoare de 800,50 RON. Titlul menționează 500 coli/top ca ambalaj.",
       "values": {
         "amount_total": "800.50",

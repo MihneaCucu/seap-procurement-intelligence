@@ -80,6 +80,19 @@ def mentioned_authorities(text: str) -> tuple[str, ...] | None:
             remaining = re.sub(pattern, "loc_pilot", remaining)
     if re.search(r"\b(?:municipiul|judetul)\b", remaining):
         return None
+    # Resolve both ends of a location list, regardless of which one was named first.
+    if re.search(r"\bpentru (?!loc_pilot\b|da\b|da\d|spital\w*\b|dgaspc\b|achiziti\w*\b|"
+                 r"fis\w*\b|toate\b|ambele\b|cele\b|anul\b|trim\w*\b|(?:[tq]\s*)?\d|"
+                 r"hartie\b|a4\b|un\b|o\b|fiecare\b|total\w*\b|pret\w*\b|cantitat\w*\b)"
+                 r"[a-z]+(?:[ -][a-z]+)?(?=\s+(?:si|sau)\b|[,?.!]|$)", remaining):
+        return None
+    if re.search(r"\bloc_pilot,\s*(?!loc_pilot\b|da\d|spital\w*\b|dgaspc\b)[a-z]+[?.!]*$", remaining):
+        return None
+    if "loc_pilot" in remaining:
+        for first, second in re.findall(r"\b([a-z_]+) (?:si|sau) ([a-z_]+)\b", remaining):
+            pair = {first, second}
+            if "loc_pilot" in pair and pair - {"loc_pilot", "dgaspc", "spital", "spitale"}:
+                return None
     if re.search(r"\b(?:din|in|loc_pilot (?:si|sau)) (?!loc_pilot\b|da[ -]?\d+|[tq]\s*\d|trim\w*\b|"
                  r"anul\b|export\w*\b|catalog\w*\b|achiziti\w*\b|fis\w*\b|pilot\w*\b|extras\w*\b|"
                  r"cele\b|toate\b|ambele\b|total\w*\b|spital\w*\b|dgaspc\b|vanzare\b|care\b|"

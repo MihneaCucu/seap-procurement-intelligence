@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from datetime import date
 import re
 
+from .provenance import PILOT
+
 
 YEAR = re.compile(r"\b(?:19|20)\d{2}\b(?!\s*(?:de )?(?:topuri|coli|foi|file|g|gr|gsm|grame)\b)")
 QUARTER = re.compile(r"\b(?:[tq](?=\s*\d)|trim\.?|trimestrul)\s*(?:al )?(iv|iii|ii|i|[1-4])(?:-lea)?\b")
@@ -12,7 +14,7 @@ UNSUPPORTED = re.compile(
     r"\b(?:ianuarie|februarie|martie|aprilie|mai(?= \d{4})|iunie|iulie|august|septembrie|octombrie|"
     r"noiembrie|decembrie|luna|semestr\w*|anul trecut|anul acesta|anul curent|anul viitor|"
     r"trimestr\w*|[tq]\s*\d+)\b"
-    r"|\b(?:inainte de|dupa|pana in|pana la|incepand|anterior|ulterior|intre|de la)\s+(?:anul )?\d{4}\b"
+    r"|\b(?:inainte de|dupa|pana in|pana la|incepand(?: cu| din)?|anterior|ulterior|intre|de la)\s+(?:anul )?\d{4}\b"
     r"|\b\d{1,4}[./\-–]\d{1,4}\b"
 )
 
@@ -25,6 +27,10 @@ class AwardPeriod:
     def includes(self, record: Mapping) -> bool | None:
         value = record.get("transaction_date")
         if record.get("date_basis") != "award_date" or not isinstance(value, str):
+            return None
+        # Check both inclusion and exclusion against the reviewed export before filtering.
+        pilot = PILOT.get(record.get("procurement_reference"))
+        if pilot is not None and value != pilot["seap_export"]["award_date"]:
             return None
         try:
             awarded = date.fromisoformat(value)

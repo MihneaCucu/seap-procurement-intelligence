@@ -57,6 +57,11 @@ PACK = re.compile(
     r"\b([0-9]+)\s*(?:de\s+)?(?:coli|foi|file)\b"
     r"(?:\s*(?:/|pe\s+|per\s+)\s*top\b)?"
 )
+# Packaging (500 coli/top) is supported. A purchase size is a different filter.
+QUANTITY_CONDITION = re.compile(
+    r"\b\d+(?:[., ]\d+)*\s*(?:de\s+)?top(?:uri)?\b"
+    r"|\bcantitat\w* (?:de |(?:mai (?:mar[ei]|mic\w*) |cel (?:mult|putin) )?(?:de |decat |sub |peste )?|[<>=]+\s*)\d"
+)
 HIGH = re.compile(r"\b(?:mai (?:mult|scump|mare|mari|ridicat)\w*|maxim\w*)\b")
 LOW = re.compile(r"\b(?:mai (?:putin|ieftin|mic|scazut)\w*|minim\w*)\b")
 REFERENCE = re.compile(r"\bda[\s-]*([0-9]+)\b")
@@ -178,6 +183,10 @@ def interpret(question: str, intent: Intent) -> Question:
     if re.search(r"(?:\b(?:pe|per|o|un|unui)\s+|/\s*)(?:coala|foaie|bax|cutie|kg|palet)\b", request):
         return Question(references, intent, (
             "needs_clarification", "Unitatea de preț din pilot este topul. Dorești prețul pe top?"
+        ))
+    if QUANTITY_CONDITION.search(request):
+        return Question(references, intent, (
+            "needs_clarification", "Nu pot filtra după numărul de topuri. Indică referința DA sau instituția."
         ))
     formats = set(re.findall(r"\ba[0-6]\b", request))
     weights = set(re.findall(r"\b([0-9]+)\s*(?:de\s+)?(?:g|gr|gsm|grame)\b", request))

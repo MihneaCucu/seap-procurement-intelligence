@@ -1,11 +1,12 @@
 """Regression tests for the answer evaluation, without a model server."""
 
 from dataclasses import replace
+from decimal import Decimal
 import unittest
 
-from rag.answer import Answer, Evidence, Fact
+from rag.answer import Answer, Evidence, Fact, PriceRow
 from rag.benchmark_local import Case, SCREENING_CASES, candidate_facts
-from rag.evaluate_answers import LOCATIONS, check_answer, evaluate
+from rag.evaluate_answers import EXPECTED_ROWS, LOCATIONS, check_answer, evaluate
 
 
 class EvaluationTests(unittest.TestCase):
@@ -33,7 +34,7 @@ class EvaluationTests(unittest.TestCase):
         fact = Fact(case.expected, "DA40892403 — preț de vânzare 11,95 RON/top.", ("DA40892403.sicap",))
         source = Evidence("DA40892403.sicap", "https://www.e-licitatie.ro/pub/direct-acquisition/view/122694841",
                           frozenset({"sale_unit_price", "unit", "currency"}))
-        answer = Answer("ok", "", highlights=(fact,), evidence=(source,))
+        answer = Answer("ok", "", rows=(EXPECTED_ROWS["DA40892403"],), highlights=(fact,), evidence=(source,))
         self.assertEqual(check_answer(case, answer), [])
         for faulty in (
             replace(answer, highlights=(replace(fact, text=fact.text.replace("11,95", "12,20")),)),
@@ -63,6 +64,21 @@ class EvaluationTests(unittest.TestCase):
                       replace(ratio, id="unknown")):
             for field in ("highlights", "facts"):
                 with self.subTest(field=field, wrong=wrong):
-                    answer = Answer("ok", "", highlights=(lead, ratio), facts=(lead, ratio), evidence=sources)
+                    answer = Answer("ok", "", rows=(EXPECTED_ROWS["DA40892403"], EXPECTED_ROWS["DA40953191"]),
+                                    highlights=(lead, ratio), facts=(lead, ratio), evidence=sources)
                     self.assertEqual(check_answer(case, answer), [])
                     self.assertTrue(check_answer(case, replace(answer, **{field: (lead, wrong)})))
+
+    def test_table_is_checked_independently_of_text_and_citations(self):
+        case = Case("Prețul pe top în DA40892403?", "DA40892403.sale_unit_price")
+        fact = next(f for f in candidate_facts() if f.id == case.expected)
+        source = Evidence("DA40892403.sicap", LOCATIONS["DA40892403.sicap"][0], frozenset())
+        row = PriceRow("DA40892403", "RON", Decimal("23900"), Decimal("2000"), "top",
+                       Decimal("11.95"), Decimal("12.20"))
+        answer = Answer("ok", "", rows=(row,), highlights=(fact,), evidence=(source,))
+        self.assertEqual(check_answer(case, answer), [])
+        for rows in ((), (row, row), (replace(row, sale_unit_price=Decimal("999")),),
+                     (replace(row, quantity=None),), (replace(row, currency="EUR"),),
+                     (row, replace(row, procurement_reference="DA40953191"))):
+            with self.subTest(rows=rows):
+                self.assertTrue(check_answer(case, replace(answer, rows=rows)))

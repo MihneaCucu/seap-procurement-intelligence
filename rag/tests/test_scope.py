@@ -375,3 +375,45 @@ class ScopeTests(unittest.TestCase):
         result = answer_question("Care e suma totală în 2026 pentru achizițiile de până la 305 lei?", self.cards)
         self.assertEqual(result.status, "ok")
         self.assertEqual([f.id for f in result.highlights], ["DA40953191.amount_total"])
+
+    def test_quantity_filters_never_return_unfiltered_prices_or_totals(self):
+        for question in (
+            "Care este suma totală a achizițiilor cu peste 100 de topuri?",
+            "Care este suma totală pentru toate achizițiile cu peste 3000 de topuri?",
+            "Care este prețul pe top din achiziția de 25 de topuri?",
+            "Care e suma totală pentru cantități mai mari de 100?",
+            "Care e suma totală pentru achiziții cu cel puțin 1.000 topuri?",
+            "Care a avut prețul mai mic pe top la o cantitate de 20?",
+        ):
+            for cards in (self.cards, self.cards[:2]):
+                with self.subTest(question=question):
+                    result = answer_question(question, cards, select_facts=self.unexpected)
+                    self.assertEqual(result.status, "needs_clarification")
+                    self.assertFalse(result.rows or result.facts or result.highlights)
+        self.assertEqual(answer_question("Câte topuri s-au cumpărat în total?", self.cards[:2]).status, "ok")
+
+    def test_wrong_pilot_award_date_cannot_include_or_hide_a_purchase(self):
+        for card in self.cards:
+            wrong = {**card, "transaction_date": "2025-07-29"}
+            for period in ("2025", "T3 2026"):
+                with self.subTest(ref=card["procurement_reference"], period=period):
+                    answer = answer_question(f"Care e suma totală pentru toate achizițiile din {period}?",
+                                             [wrong, *(other for other in self.cards if other is not card)])
+                    self.assertEqual(answer.status, "insufficient_evidence")
+                    self.assertFalse(answer.highlights or answer.facts)
+        self.assertEqual(answer_question("Care e suma totală a achizițiilor începând cu 2025?",
+                                         self.cards).status, "needs_clarification")
+
+    def test_unknown_location_never_disappears_from_either_side(self):
+        for places in ("Cluj", "Cluj și Constanța", "Constanța și Cluj", "Iași și Gorj",
+                       "Cluj sau Târgoviște", "Cluj, Constanța", "Constanța, Cluj"):
+            with self.subTest(places=places):
+                answer = answer_question(f"Care e suma totală pentru {places}?", self.cards)
+                self.assertEqual(answer.status, "needs_clarification")
+                self.assertFalse(answer.rows or answer.facts)
+        for places in ("Cluj sau Constanța", "Constanța sau Cluj"):
+            answer = answer_question(f"Cine a plătit mai mult pe top, {places}?", self.cards)
+            self.assertEqual(answer.status, "needs_clarification")
+        for places in ("Târgoviște și Constanța", "Constanța și Târgoviște"):
+            result = answer_question(f"Care e suma totală pentru {places}?", self.cards)
+            self.assertIn("24700,50 RON", result.highlights[0].text)

@@ -1,10 +1,11 @@
 """Check the answer layer on preselected A4 cards, independently of selector ranking."""
 
 import argparse
+from decimal import Decimal
 import json
 from pathlib import Path
 
-from .answer import Answer, FactSelector, answer_question
+from .answer import Answer, FactSelector, PriceRow, answer_question
 from .benchmark_local import Case, SUITES
 from .ollama_selector import DEFAULT_MODEL, OllamaFactSelector
 from .question import interpret
@@ -41,6 +42,16 @@ LOCATIONS = {
 }
 
 
+# Independent of the input cards, including explicit nulls for the incomplete record.
+EXPECTED_ROWS = {
+    "DA40892403": PriceRow("DA40892403", "RON", Decimal("23900"), Decimal("2000"), "top",
+                           Decimal("11.95"), Decimal("12.20")),
+    "DA40953191": PriceRow("DA40953191", "RON", Decimal("305"), Decimal("25"), "top",
+                           Decimal("12.20"), Decimal("12.20")),
+    "DA40737840": PriceRow("DA40737840", "RON", Decimal("800.50"), None, None, None, None),
+}
+
+
 def check_answer(case: Case, answer: Answer) -> list[str]:
     errors = []
     if answer.status != "ok":
@@ -49,12 +60,22 @@ def check_answer(case: Case, answer: Answer) -> list[str]:
         return [*errors, "missing highlight"]
     if answer.highlights[0].id != case.expected:
         errors.append("incorrect answer")
+    # Each benchmark target cites exactly the purchases that must appear in its table.
+    required = {key.split(".", 1)[0] for key in EXPECTED[case.expected][1]}
+    rows = {row.procurement_reference: row for row in answer.rows}
+    if len(rows) != len(answer.rows) or set(rows) != required:
+        errors.append("incorrect purchase rows")
+    for ref in required.intersection(rows):
+        if rows[ref] != EXPECTED_ROWS[ref]:
+            errors.append(f"incorrect table values for {ref}")
     locations = {e.id: (e.url, e.source_sheet, e.source_row_number) for e in answer.evidence}
     if len(locations) != len(answer.evidence):
         errors.append("duplicate source ID")
     cited = set()
     for fact in dict.fromkeys((*answer.highlights, *answer.facts)):
         expected = EXPECTED.get(fact.id)
+        if any(key.split(".", 1)[0] not in required for key in fact.evidence_ids):
+            errors.append(f"unrelated purchase in {fact.id}")
         if expected is None or fact.text != expected[0]:
             errors.append(f"incorrect fact for {fact.id}")
         if expected is None or set(fact.evidence_ids) != expected[1] or len(fact.evidence_ids) != len(expected[1]):
