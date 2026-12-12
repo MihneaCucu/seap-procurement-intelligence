@@ -22,6 +22,9 @@ PILOT_AUTHORITIES = {
     "DA40737840": CONSTANTA,
 }
 
+# Location-only shorthand is limited to the three reviewed pilot buyers.
+PILOT_PLACES = {"targoviste": TARGOVISTE, "constanta": CONSTANTA, "gorj": GORJ}
+
 ALIASES = {
     GORJ: (GORJ, "dgaspc gorj", "dgaspc din gorj"),
     TARGOVISTE: (TARGOVISTE, "spital targoviste", "spital din targoviste", "spital judetean targoviste",
@@ -53,7 +56,7 @@ def mentioned_authorities(text: str) -> tuple[str, ...] | None:
             remaining, count = re.subn(r"\b" + _simplify(alias) + r"\b", " ", remaining)
             if count:
                 names.append(name)
-    if re.search(r"\b(?:primari[ae]\w*|municipiul|consiliul|ministerul|universitatea|scoala|directia|agentia)\b",
+    if re.search(r"\b(?:primari[ae]\w*|consiliul|ministerul|universitatea|scoala|directia|agentia)\b",
                  remaining):
         return None
     # A bare name can be resolved against the available cards. Never discard an
@@ -68,6 +71,20 @@ def mentioned_authorities(text: str) -> tuple[str, ...] | None:
             names.append(HOSPITALS)
         else:
             names.append(HOSPITAL if match[1] == "spital" else GORJ)
+    # Resolve place names only after checking full and qualified institution names.
+    # An unrecognized qualifier must never turn into a comparison of the default pair.
+    for place, buyer in PILOT_PLACES.items():
+        pattern = rf"\b(?:(?:municipiul|judetul) )?{place}\b"
+        if re.search(pattern, remaining):
+            names.append(buyer)
+            remaining = re.sub(pattern, "loc_pilot", remaining)
+    if re.search(r"\b(?:municipiul|judetul)\b", remaining):
+        return None
+    if re.search(r"\b(?:din|in|loc_pilot (?:si|sau)) (?!loc_pilot\b|da[ -]?\d+|[tq]\s*\d|trim\w*\b|"
+                 r"anul\b|export\w*\b|catalog\w*\b|achiziti\w*\b|fis\w*\b|pilot\w*\b|extras\w*\b|"
+                 r"cele\b|toate\b|ambele\b|total\w*\b|spital\w*\b|dgaspc\b|vanzare\b|care\b|"
+                 r"lei\b|ron\b|afara\b|valoare\w*\b|suma\b)[a-z]+\b", remaining):
+        return None
     return tuple(dict.fromkeys(names))
 
 

@@ -224,3 +224,13 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(result["status"], "insufficient_evidence")
         self.assertFalse(result["highlights"])
         self.assertIsNone(result["rows"][0]["amount_total"])
+
+    def test_quarter_boundaries_filter_before_summing(self):
+        dates = ("2025-07-01", "2026-06-30", "2026-07-01", "2026-09-30", "2026-10-01")
+        cards = [dict(self.synthetic(i), transaction_date=day) for i, day in enumerate(dates, 1)]
+        for order in (cards, cards[::-1]):
+            result = answer_question("Care este suma totală pentru toate achizițiile din T3 2026?", order)
+            self.assertEqual(result.status, "ok")
+            self.assertEqual({row.procurement_reference for row in result.rows}, {"DA3", "DA4"})
+            self.assertIn("610 RON", result.highlights[0].text)
+            self.assertEqual(set(result.highlights[0].evidence_ids), {"DA3.seap_export", "DA4.seap_export"})

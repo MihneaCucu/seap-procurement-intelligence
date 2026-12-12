@@ -7,6 +7,7 @@ import re
 from typing import Literal, get_args
 
 from .authorities import CONSTANTA, HOSPITAL, HOSPITALS, mentioned_authorities, normalize
+from .period import AwardPeriod, award_period
 
 
 Intent = Literal[
@@ -39,12 +40,13 @@ class Question:
     authorities: tuple[str, ...] = ()
     expected_count: int | None = None
     all_records: bool = False
+    period: AwardPeriod | None = None
 
     @property
     def include_export_only(self) -> bool:
         """The default demo compares two complete cards, with a third for targeted queries."""
         return bool(
-            self.references or self.excluded or (self.all_records and self.expected_count != 2)
+            self.references or self.excluded or ((self.all_records or self.period) and self.expected_count != 2)
             or self.expected_count == 3 or self.money
             or CONSTANTA in self.authorities or HOSPITALS in self.authorities
             or self.authorities == (HOSPITAL,)
@@ -58,9 +60,13 @@ PACK = re.compile(
 HIGH = re.compile(r"\b(?:mai (?:mult|scump|mare|mari|ridicat)\w*|maxim\w*)\b")
 LOW = re.compile(r"\b(?:mai (?:putin|ieftin|mic|scazut)\w*|minim\w*)\b")
 REFERENCE = re.compile(r"\bda[\s-]*([0-9]+)\b")
+EXCLUSION = r"\b(?:ignora|exclude|excluzand|fara|cu exceptia|in afara de)\b"
 EXCLUDED = re.compile(
-    r"\b(?:ignora|exclude|excluzand|fara|nu|cu exceptia)\s+(?:(?:din|pentru|in|achizitia|cea din)\s+)*"
+    rf"(?:{EXCLUSION}|\bnu|\bmai putin)\s+(?:(?:din|pentru|in|achizitia|achizitiei|cea din)\s+)*"
     r"da[\s-]*[0-9]+\b(?:\s*(?:,|si|sau)\s*da[\s-]*[0-9]+\b)*"
+)
+EXCLUDED_TOTAL = re.compile(
+    rf"(?:{EXCLUSION}|\bnu|\bmai putin(?! de ))\s+(?:(?:cea|celei|achizitia|achizitiei|fisa|fisei) )?(?:de )?$"
 )
 MONEY = re.compile(
     r"(?<![\w.,])([0-9]{1,3}(?:[. ][0-9]{3})+(?:,[0-9]{1,2})?|[0-9]+(?:[.,][0-9]{1,2})?)"
@@ -76,7 +82,8 @@ COMPARATOR = re.compile(
     r"(?<!\w)(?:" + "|".join(f"(?P<{key}>{pattern})" for key, pattern in COMPARISONS.items()) + r")\s*$"
 )
 RATE = re.compile(
-    r"\b(?:pret\w* (?:de |din )?(?:catalog|vanzare)|pret\w* unitar\w*|(?:pe|per) top|un top)"
+    r"\b(?:pret\w* (?:de |din )?(?:catalog|vanzare)(?: (?:pe|per) top)?|"
+    r"pret\w* unitar\w*|(?:pe|per) top|un top)"
     r"(?: (?:este|era|de|a fost|cu))?\s*$"
 )
 TOTAL_CONDITION = re.compile(r"\b(?:cu |in )?(?:valoarea? totala|totalul|suma totala) (?:de )?$")
@@ -85,13 +92,19 @@ TOTAL_CONDITION = re.compile(r"\b(?:cu |in )?(?:valoarea? totala|totalul|suma to
 def _money_filter(text: str, match: re.Match) -> tuple[MoneyFilter, str]:
     """Separate the filter from the requested metric before inferring the calculation."""
     before = text[:match.start()]
+    if excluded := EXCLUDED_TOTAL.search(before):
+        if match["rate"]:
+            raise ValueError("Precizează referința DA a achiziției de exclus.")
+        return MoneyFilter("amount_total", "ne", _amount(match[1])), before[:excluded.start()] + text[match.end():]
     op = COMPARATOR.search(before)
     if op:
         before = before[:op.start()]
     rate = RATE.search(before)
     field = "amount_total"
     if rate or match["rate"]:
-        field = "catalog_unit_price" if re.search(r"\bcatalog\w*\b", before) else "sale_unit_price"
+        # Only the local price condition identifies the filter. The question
+        # can ask for catalog price while identifying a purchase by sale price.
+        field = "catalog_unit_price" if rate and "catalog" in rate[0] else "sale_unit_price"
         if rate:
             before = before[:rate.start()]
     elif (condition := TOTAL_CONDITION.search(before)) and re.search(
@@ -101,6 +114,20 @@ def _money_filter(text: str, match: re.Match) -> tuple[MoneyFilter, str]:
     # Keep the amount for requests like "Arată calculul pentru 305 lei".
     main = before + match.group(0).removesuffix(match["rate"] or "") + text[match.end():]
     return MoneyFilter(field, op.lastgroup if op else "eq", _amount(match[1])), main
+
+
+def _money_condition(request: str) -> tuple[MoneyFilter | None, str]:
+    amounts = list(MONEY.finditer(request))
+    money, metric = None, request
+    if amounts:
+        prefix = request[:amounts[0].start()]
+        if len(amounts) > 1 or re.search(r"\b(?:intre|de la) [\d., ]+(?:si|pana la) |[\d.,]\s*[-–]\s*$", prefix):
+            raise ValueError("Precizează o singură condiție în lei.")
+        money, metric = _money_filter(request, amounts[0])
+    # Reference exclusions are already removed, as are supported negative totals.
+    if re.search(EXCLUSION, metric) or re.search(r"\bnu\b", metric):
+        raise ValueError("Indică referința DA a achiziției de exclus.")
+    return money, metric
 
 
 COUNTS = {"doua": 2, "trei": 3, "patru": 4, "cinci": 5, "sase": 6, "sapte": 7, "opt": 8, "noua": 9, "zece": 10}
@@ -140,8 +167,10 @@ def interpret(question: str, intent: Intent) -> Question:
         return Question(references, intent, (
             "insufficient_evidence", "Fișele pilotului nu confirmă regimul TVA al prețurilor afișate."
         ), excluded=excluded)
-    request = re.sub(r"^ignora\s+[^.!?]+[.!?]\s*", "", positive)
-    request = re.split(r"[,;]\s*(?:nu|chiar daca)\b", request, maxsplit=1)[0]
+    # Ignore background metrics without discarding excluded purchases or amounts.
+    request = re.sub(r"^ignora (?:pret\w*|catalog\w*|cantitat\w*|total\w*)[^.!?\d]*[.!?]\s*", "", positive)
+    request = re.split(r"[,;]\s*(?:nu (?=pret|cea din vanzare|catalog|cantitat|total)|chiar daca\b)",
+                       request, maxsplit=1)[0]
     if re.search(r"\b(?:eur|euro|usd|dolari|gbp|lire sterline)\b|[€$£]", request):
         return Question(references, intent, (
             "needs_clarification", "Pilotul compară valori în RON. Dorești sumele publicate în lei?"
@@ -162,13 +191,11 @@ def interpret(question: str, intent: Intent) -> Question:
         int(next(iter(weights))) if weights else None,
         int(next(iter(packs))) if packs else None,
     )
-    amounts = list(MONEY.finditer(request))
-    money, metric = None, request
-    if amounts:
-        prefix = request[:amounts[0].start()]
-        if len(amounts) > 1 or re.search(r"\b(?:intre|de la) [\d., ]+(?:si|pana la) |[\d.,]\s*[-–]\s*$", prefix):
-            return Question(references, intent, ("needs_clarification", "Precizează o singură condiție în lei."))
-        money, metric = _money_filter(request, amounts[0])
+    try:
+        money, metric = _money_condition(request)
+        period = award_period(REFERENCE.sub(" ", MONEY.sub(" ", metric)))
+    except ValueError as exc:
+        return Question(references, intent, ("needs_clarification", str(exc)))
     # Distinguish the requested metric from background conditions and packaging.
     primary = re.sub(r"^(?:daca|desi)\b[^,]+,\s*", "", PACK.sub(" ", metric))
     main = re.split(r"\b(?:daca|desi|chiar daca|si de ce|si ce explica)\b", primary, maxsplit=1)[0]
@@ -191,7 +218,7 @@ def interpret(question: str, intent: Intent) -> Question:
             "needs_clarification", "Indică referința DA pentru instituția solicitată."
         ))
     expected_count, all_records = _population(request)
-    plural = (expected_count is not None or all_records or HOSPITALS in authorities
+    plural = (expected_count is not None or all_records or excluded or period or HOSPITALS in authorities
               or max(len(references), len(authorities)) >= 2 or "achizitiilor" in main
               or (money is not None and money.comparison != "eq"))
     if intent == "total" and (
@@ -202,7 +229,7 @@ def interpret(question: str, intent: Intent) -> Question:
         intent = "spend_sum"
     return Question(
         references, intent, authorities=authorities, expected_count=expected_count, all_records=all_records,
-        paper_spec=paper_spec, excluded=excluded, money=money,
+        paper_spec=paper_spec, excluded=excluded, money=money, period=period,
         highest=bool(HIGH.search(main)),
         explain_totals=bool(re.search(r"\b(?:explic\w*|de ce)\b.*\btotal\w*", request)),
     )

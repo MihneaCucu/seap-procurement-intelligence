@@ -445,6 +445,18 @@ def _scope_cards(
             return filtered
         records = filtered
 
+    if request.period:
+        dated = []
+        for record in records:
+            included = request.period.includes(record)
+            if included is None:
+                return Answer("insufficient_evidence", "Lipsește o dată de atribuire validă pentru perioada cerută.")
+            if included:
+                dated.append(record)
+        if not dated or (references and len(dated) != len(records)):
+            return Answer("no_match", "Nu am găsit achizițiile cerute în perioada indicată în extrasul A4.")
+        records = dated
+
     cards = tuple(_read_card(record, conflicts) for record in records)
     if any(card.incompatible for card in cards):
         return Answer("needs_clarification", "Verifică moneda, unitatea și specificațiile față de sursele pilotului.")
@@ -486,7 +498,9 @@ def answer_question(
     status: Status = "ok"
     explanation = "Valorile de mai jos provin din fișele disponibile în extrasul A4."
     highlights: list[Fact] = []
-    if request.intent == "spend_sum" and request.money and len(cards) == 1:
+    if request.intent == "spend_sum" and len(cards) == 1 and (
+        request.money or request.period or request.authorities or request.excluded
+    ):
         request = replace(request, intent="total")
     field = REQUESTED_FIELDS.get(request.intent)
     if request.intent == "quantity_sum" and len(cards) == 1:

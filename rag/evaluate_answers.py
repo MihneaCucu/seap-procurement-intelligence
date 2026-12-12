@@ -126,7 +126,8 @@ def main() -> None:
         print(failure["question"], failure["errors"])
     ranked = [r for r in results if r["selector_calls"]]
     if ranked:
-        print(f"Selector top 1 on routed calls: {sum(r['selector_top1'] for r in ranked)}/{len(ranked)}")
+        print(f"Integration check (Python-ordered facts) — selector top 1: {sum(r['selector_top1'] for r in ranked)}/{len(ranked)}")
+        print("For model ranking with rotated candidates, use python3 -m rag.benchmark_local.")
     if args.output:
         report = {"scope": "answer_question on preselected A4 cards", "model": args.ollama, "cases": results}
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
