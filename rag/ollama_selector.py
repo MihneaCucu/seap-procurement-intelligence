@@ -74,7 +74,10 @@ class OllamaFactSelector:
                 parsed = json.load(response)
             if parsed["done"] is not True or parsed.get("done_reason") == "length":
                 raise ValueError("Răspunsul local este incomplet.")
-            choices = json.loads(parsed["message"]["content"])["choices"]
+            selection = json.loads(parsed["message"]["content"])
+            if not isinstance(selection, dict) or set(selection) != {"choices"}:
+                raise ValueError("Răspunsul conține câmpuri nepermise.")
+            choices = selection["choices"]
             if not isinstance(choices, list) or not 1 <= len(choices) <= 3:
                 raise ValueError("Selecția locală nu are între unu și trei elemente.")
             return [by_alias[choice].id for choice in choices]

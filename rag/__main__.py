@@ -10,7 +10,7 @@ from pathlib import Path
 from .answer import answer_question
 from .ollama_selector import DEFAULT_MODEL, OllamaFactSelector
 from .openai_selector import OpenAIFactSelector
-from .question import interpret
+from .question import INTENTS, interpret
 
 
 def _json_value(value: object) -> str | list[str]:
@@ -30,7 +30,7 @@ def main() -> None:
     parser.add_argument("--da", action="append", type=str.upper, help="Selectează explicit o fișă. Opțiune repetabilă.")
     parser.add_argument(
         "--intent",
-        choices=("auto", "lookup", "unit_price", "catalog_price", "total", "explain_total", "quantity", "compare"),
+        choices=INTENTS,
         default="auto",
     )
     provider = parser.add_mutually_exclusive_group()

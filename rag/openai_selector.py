@@ -54,7 +54,10 @@ class OpenAIFactSelector:
                 if item["type"] == "message":
                     for content in item["content"]:
                         if content["type"] == "output_text":
-                            return json.loads(content["text"])["fact_ids"]
+                            selection = json.loads(content["text"])
+                            if not isinstance(selection, dict) or set(selection) != {"fact_ids"}:
+                                raise ValueError("Răspunsul conține câmpuri nepermise.")
+                            return selection["fact_ids"]
         except (URLError, TimeoutError, ValueError, KeyError, TypeError) as error:
             raise RuntimeError("Serviciul de generare nu a furnizat o selecție validă.") from error
         raise RuntimeError("Serviciul de generare nu a furnizat o selecție validă.")

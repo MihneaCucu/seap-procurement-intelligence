@@ -210,8 +210,8 @@ class AnswerTests(unittest.TestCase):
             self.assertIn("DA40953191.amount_total", {fact.id for fact in facts})
             return ["DA40953191.amount_total"]
 
-        result = answer_question(QUESTION, self.cards, select_facts=selector)
-        local = answer_question(QUESTION, self.cards)
+        result = answer_question(QUESTION, self.cards, intent="lookup", select_facts=selector)
+        local = answer_question(QUESTION, self.cards, intent="lookup")
         self.assertEqual(result.status, "ok")
         self.assertEqual(result.facts[0].id, "DA40953191.amount_total")
         self.assertEqual(set(result.facts), set(local.facts))

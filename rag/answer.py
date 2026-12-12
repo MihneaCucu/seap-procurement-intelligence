@@ -8,7 +8,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 
-from .question import Intent, interpret
+from .question import INTENTS, Intent, interpret
 
 
 Status = Literal["ok", "no_match", "insufficient_evidence", "needs_clarification", "model_unavailable"]
@@ -198,9 +198,44 @@ def _total_breakdown(card: _Card) -> Fact | None:
     )
 
 
-def _comparison(
-    cards: tuple[_Card, ...], requested_spec: tuple[str | None, int | None, int | None]
-) -> tuple[Status, str, list[Fact]]:
+def _quantity_ratio(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
+    if len(cards) != 2:
+        return "needs_clarification", "Alege două achiziții pentru raportul cantităților.", []
+    if any(card.row.quantity is None or card.row.quantity <= 0 for card in cards):
+        return "insufficient_evidence", "Avem nevoie de ambele cantități cumpărate pentru a calcula raportul.", []
+    if any(card.row.unit != "top" for card in cards):
+        return "needs_clarification", "Ambele cantități trebuie exprimate în topuri.", []
+    larger, smaller = sorted((card.row for card in cards), key=lambda row: row.quantity, reverse=True)
+    if larger.quantity == smaller.quantity:
+        message = f"{larger.procurement_reference} și {smaller.procurement_reference} au aceeași cantitate."
+    elif larger.quantity % smaller.quantity == 0:
+        ratio = larger.quantity // smaller.quantity
+        message = (
+            f"{larger.procurement_reference} a avut o cantitate de {_format(ratio)} de ori mai mare "
+            f"decât {smaller.procurement_reference}."
+        )
+    else:
+        message = (
+            f"Raportul cantităților pentru {larger.procurement_reference} și {smaller.procurement_reference} "
+            f"este {_format(larger.quantity)} / {_format(smaller.quantity)}."
+        )
+    sources = tuple(source for card in cards for source in card.sources_for("quantity", "unit"))
+    return "ok", "Raportul folosește cantitățile din cele două fișe.", [Fact("comparison.quantity", message, sources)]
+
+
+def _sale_issue(rows: tuple[PriceRow, ...]) -> str | None:
+    for row in rows:
+        if row.sale_unit_price is None:
+            continue
+        if row.sale_unit_price <= 0 or (row.quantity is not None and row.quantity <= 0):
+            return f"Prețul sau cantitatea din {row.procurement_reference} nu este pozitivă."
+        if row.quantity is not None and row.amount_total is not None:
+            if row.sale_unit_price * row.quantity != row.amount_total:
+                return f"Prețul, cantitatea și totalul din {row.procurement_reference} nu concordă."
+    return None
+
+
+def _comparison(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
     rows = tuple(card.row for card in cards)
     if len(rows) < 2:
         return "insufficient_evidence", "Comparația necesită cel puțin două achiziții.", []
@@ -211,23 +246,13 @@ def _comparison(
         return "insufficient_evidence", "Formatul, gramajul și ambalajul trebuie confirmate pentru fiecare fișă.", []
     if len({card.paper_spec for card in cards}) > 1:
         return "needs_clarification", "Alege fișe cu același format, gramaj și ambalaj.", []
-    if any(
-        expected is not None and actual != expected
-        for card in cards
-        for expected, actual in zip(requested_spec, card.paper_spec)
-    ):
-        return "needs_clarification", "Fișele recuperate nu corespund specificațiilor cerute în întrebare.", []
     if any(card.paper_spec[0] != "A4" for card in cards):
         return "needs_clarification", "Alege fișe cu hârtie în format A4.", []
     if any(row.currency != "RON" or row.unit != "top" for row in rows):
         return "needs_clarification", "Pentru comparația A4, alege fișe cu prețul de vânzare în RON/top.", []
 
-    for row in rows:
-        if row.sale_unit_price <= 0 or (row.quantity is not None and row.quantity <= 0):
-            return "insufficient_evidence", f"Prețul sau cantitatea din {row.procurement_reference} nu este pozitivă.", []
-        if row.quantity is not None and row.amount_total is not None:
-            if row.sale_unit_price * row.quantity != row.amount_total:
-                return "insufficient_evidence", f"Prețul, cantitatea și totalul din {row.procurement_reference} nu concordă.", []
+    if issue := _sale_issue(rows):
+        return "insufficient_evidence", issue, []
 
     prices = sorted(rows, key=lambda row: row.sale_unit_price)
     cheapest = prices[0]
@@ -247,21 +272,9 @@ def _comparison(
         source_id for card in cards for source_id in card.sources_for(*PRICE_FIELDS, *PAPER_FIELDS)
     ))
     facts = [Fact("comparison.unit_price", message, source_ids)]
-    if len(prices) == 2 and all(row.quantity is not None for row in prices):
-        larger, smaller = sorted(prices, key=lambda row: row.quantity, reverse=True)
-        if larger.quantity != smaller.quantity:
-            quantity_sources = tuple(dict.fromkeys(
-                source_id for card in cards for source_id in card.sources_for("quantity", "unit")
-            ))
-            if larger.quantity % smaller.quantity == 0:
-                ratio = larger.quantity // smaller.quantity
-                text = (
-                    f"{larger.procurement_reference} a avut o cantitate de {_format(ratio)} de ori mai mare "
-                    f"decât {smaller.procurement_reference}."
-                )
-                facts.append(Fact("comparison.quantity", text, quantity_sources))
-
     if len(rows) == 2:
+        _, _, quantity_facts = _quantity_ratio(cards)
+        facts.extend(quantity_facts)
         facts.extend(fact for card in cards if (fact := _total_breakdown(card)) is not None)
 
     return "ok", "Comparația folosește prețurile de vânzare afișate pentru fișele găsite.", facts
@@ -271,13 +284,13 @@ def answer_question(
     question: str,
     records: Sequence[Mapping],
     *,
-    intent: Intent = "lookup",
+    intent: Intent = "auto",
     select_facts: FactSelector | None = None,
 ) -> Answer:
-    """Return cited facts and numeric rows. The model may order validated facts."""
+    """Infer the requested calculation. Use intent='lookup' to list facts without comparing."""
     if not question.strip():
         return Answer("needs_clarification", "Introdu o întrebare despre achizițiile A4.")
-    if intent not in ("auto", "lookup", "compare", "explain_total", *REQUESTED_FIELDS):
+    if intent not in INTENTS:
         raise ValueError(f"Tip de răspuns necunoscut: {intent}")
 
     request = interpret(question, intent)
@@ -306,8 +319,23 @@ def answer_question(
     field = REQUESTED_FIELDS.get(request.intent)
     if request.issue:
         status, explanation = request.issue
+    elif any(value is not None for value in request.paper_spec) and any(
+        card.paper_spec is None for card in cards
+    ):
+        status = "insufficient_evidence"
+        explanation = "Specificațiile cerute nu sunt confirmate în toate fișele recuperate."
+    elif any(
+        expected is not None and actual != expected
+        for card in cards if card.paper_spec is not None
+        for expected, actual in zip(request.paper_spec, card.paper_spec)
+    ):
+        status = "needs_clarification"
+        explanation = "Fișele recuperate nu corespund specificațiilor cerute în întrebare."
     elif request.intent == "compare":
-        status, explanation, highlights = _comparison(cards, request.paper_spec)
+        status, explanation, highlights = _comparison(cards)
+        facts = highlights + facts
+    elif request.intent == "quantity_ratio":
+        status, explanation, highlights = _quantity_ratio(cards)
         facts = highlights + facts
     elif request.intent == "explain_total":
         highlights = [fact for card in cards if (fact := _total_breakdown(card)) is not None]
@@ -323,13 +351,24 @@ def answer_question(
         if missing:
             status = "insufficient_evidence"
             explanation = f"Câmpul «{LABELS[field]}» nu este documentat pentru {', '.join(missing)}."
-            if field == "sale_unit_price":
-                explanation += " Un total publicat poate fi consultat separat, unde este disponibil."
+            if field == "sale_unit_price" and all(row.quantity is None for row in rows if row.sale_unit_price is None):
+                explanation += " Lipsește și cantitatea cumpărată. Totalul singur nu indică prețul pe top."
+        elif field in ("sale_unit_price", "catalog_unit_price", "quantity") and any(
+            row.unit != "top" for row in rows
+        ):
+            status, explanation = "needs_clarification", "Selectează fișe cu unitatea de măsură «top»."
+            highlights = []
+        elif field != "quantity" and any(row.currency != "RON" for row in rows):
+            status, explanation = "needs_clarification", "Selectează fișe cu valori în RON."
+            highlights = []
+        elif field == "sale_unit_price" and (issue := _sale_issue(rows)):
+            status, explanation = "insufficient_evidence", issue
+            highlights = []
     elif not facts:
         status = "insufficient_evidence"
         explanation = "Fișele recuperate nu conțin valori cu dovezi suficiente."
 
-    if status == "ok" and select_facts is not None and not field and request.intent != "explain_total":
+    if status == "ok" and select_facts is not None and request.intent in ("lookup", "compare"):
         candidates = tuple(
             fact for fact in facts
             if request.intent != "compare" or not fact.id.endswith(".catalog_unit_price")
@@ -337,8 +376,8 @@ def answer_question(
         by_id = {fact.id: fact for fact in candidates}
         try:
             selected = select_facts(question, candidates)
-            if not isinstance(selected, (list, tuple)) or not selected:
-                raise ValueError("Selecția modelului este goală sau invalidă.")
+            if not isinstance(selected, (list, tuple)) or not 1 <= len(selected) <= 3:
+                raise ValueError("Selecția modelului trebuie să conțină între unu și trei ID-uri.")
             if any(not isinstance(item, str) or item not in by_id for item in selected):
                 raise ValueError("Modelul a returnat un ID de fapt necunoscut.")
             if len(set(selected)) != len(selected):
@@ -348,7 +387,7 @@ def answer_question(
             facts_by_id = {fact.id: fact for fact in facts}
             ordered = dict.fromkeys([*highlighted_ids, *facts_by_id])
             facts = [facts_by_id[fact_id] for fact_id in ordered]
-        except (RuntimeError, ValueError):
+        except (RuntimeError, ValueError, OSError):
             status = "model_unavailable"
             explanation += " Sinteza modelului este indisponibilă. Sunt afișate rezultatele verificate local."
 
