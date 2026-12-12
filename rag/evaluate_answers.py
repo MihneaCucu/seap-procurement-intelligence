@@ -16,6 +16,7 @@ EXPECTED = {
     "DA40892403.sale_unit_price": ("DA40892403 — preț de vânzare 11,95 RON/top.", {A}),
     "DA40953191.sale_unit_price": ("DA40953191 — preț de vânzare 12,20 RON/top.", {B}),
     "DA40892403.catalog_unit_price": ("DA40892403 — preț de catalog 12,20 RON/top.", {A}),
+    "DA40953191.catalog_unit_price": ("DA40953191 — preț de catalog 12,20 RON/top.", {B}),
     "DA40892403.quantity": ("DA40892403 — cantitate oferită 2000 top.", {A}),
     "DA40953191.quantity": ("DA40953191 — cantitate oferită 25 top.", {B}),
     "DA40892403.amount_total": ("DA40892403 — valoare totală 23900 RON.", {"DA40892403.export"}),
@@ -46,19 +47,22 @@ def check_answer(case: Case, answer: Answer) -> list[str]:
         errors.append(answer.status)
     if not answer.highlights:
         return [*errors, "missing highlight"]
-    lead = answer.highlights[0]
-    text, sources = EXPECTED[case.expected]
-    if lead.id != case.expected or lead.text != text:
+    if answer.highlights[0].id != case.expected:
         errors.append("incorrect answer")
-    if set(lead.evidence_ids) != sources:
-        errors.append("incorrect citations")
     locations = {e.id: (e.url, e.source_sheet, e.source_row_number) for e in answer.evidence}
+    if len(locations) != len(answer.evidence):
+        errors.append("duplicate source ID")
     cited = set()
-    for fact in (*answer.highlights, *answer.facts):
+    for fact in dict.fromkeys((*answer.highlights, *answer.facts)):
+        expected = EXPECTED.get(fact.id)
+        if expected is None or fact.text != expected[0]:
+            errors.append(f"incorrect fact for {fact.id}")
+        if expected is None or set(fact.evidence_ids) != expected[1] or len(fact.evidence_ids) != len(expected[1]):
+            errors.append(f"incorrect citations for {fact.id}")
         cited.update(fact.evidence_ids)
         if not fact.evidence_ids or any(key not in locations for key in fact.evidence_ids):
             errors.append("unresolved citation")
-    for source in sorted(cited | sources):
+    for source in sorted(cited):
         if source not in LOCATIONS or locations.get(source) != LOCATIONS[source]:
             errors.append(f"incorrect source location for {source}")
     return errors

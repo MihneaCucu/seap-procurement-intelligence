@@ -14,6 +14,7 @@ GORJ = "directia generala de asistenta sociala si protectia copilului gorj"
 TARGOVISTE = "spitalul judetean de urgenta targoviste"
 CONSTANTA = "spitalul clinic de pneumoftiziologie constanta"
 HOSPITAL = "spital"
+HOSPITALS = "spitale"
 
 PILOT_AUTHORITIES = {
     "DA40892403": TARGOVISTE,
@@ -38,7 +39,13 @@ def _simplify(text: str) -> str:
 def mentioned_authorities(text: str) -> tuple[str, ...] | None:
     """Return canonical names, or None when an institution cannot be resolved safely."""
     remaining = _simplify(text)
-    if re.search(r"\b(?:fara|exclude|excluzand|ignora|cu exceptia|nu)\s+(?:spital|dgaspc|directia)\b", remaining):
+    remaining = re.sub(r"\bdgaspc (?:din|in) (?:judetul )?gorj\b", "dgaspc gorj", remaining)
+    remaining = re.sub(r"\bspital in (?:municipiul )?(targoviste|constanta)\b", r"spital \1", remaining)
+    # "în total" qualifies a measurement, but "în Cluj" qualifies the buyer.
+    if re.search(r"\b(?:dgaspc|spital|spitale(?:le|lor)?) in "
+                 r"(?!(?:total|da[ -]?\d+|anul|achizitia|fisa|export|catalog|pilot|[12]\d{3})\b)", remaining):
+        return None
+    if re.search(r"\b(?:fara|exclude|excluzand|ignora|cu exceptia|nu)\s+(?:spital|spitale(?:le|lor)?|dgaspc|directia)\b", remaining):
         return None
     names = []
     for name, aliases in ALIASES.items():
@@ -51,13 +58,16 @@ def mentioned_authorities(text: str) -> tuple[str, ...] | None:
         return None
     # A bare name can be resolved against the available cards. Never discard an
     # unknown qualifier such as a different county and silently use the pilot one.
-    for match in re.finditer(r"\b(spital|dgaspc)\b", remaining):
+    for match in re.finditer(r"\b(spital|spitale(?:le|lor)?|dgaspc)\b", remaining):
         suffix = remaining[match.end():].lstrip()
         if suffix and re.match(r"\w", suffix) and not re.match(
             r"(?:a|au|are|in|pe|pentru|cu|si|sau|din da\d+|la|fata|da\d+)\b", suffix
         ):
             return None
-        names.append(HOSPITAL if match[1] == "spital" else GORJ)
+        if match[1].startswith("spitale"):
+            names.append(HOSPITALS)
+        else:
+            names.append(HOSPITAL if match[1] == "spital" else GORJ)
     return tuple(dict.fromkeys(names))
 
 

@@ -158,8 +158,115 @@ class ScopeTests(unittest.TestCase):
         for q in ("Pentru achiziția de 800,50 lei, câte topuri au fost cumpărate în total?",
                   "Care e prețul pe top la Spitalul din Constanța?"):
             with self.subTest(q=q):
-                answer = json.loads(subprocess.check_output([sys.executable, "-m", "rag", q, "--demo", "--json"],
-                                    cwd=Path(__file__).resolve().parents[2]))
+                answer = self.demo(q)
                 self.assertEqual(answer["status"], "insufficient_evidence")
                 self.assertEqual([r["procurement_reference"] for r in answer["rows"]], ["DA40737840"])
                 self.assertFalse(answer["highlights"])
+
+    def demo(self, question):
+        return json.loads(subprocess.check_output(
+            [sys.executable, "-m", "rag", question, "--demo", "--json"],
+            cwd=Path(__file__).resolve().parents[2],
+        ))
+
+    def test_explicit_demo_population_uses_every_export(self):
+        for scope in ("toate cele trei achiziții", "cele 3 fișe", "toate achizițiile", "toate"):
+            with self.subTest(scope=scope):
+                answer = self.demo(f"Care este suma totală pentru {scope}?")
+                self.assertEqual(answer["status"], "ok")
+                self.assertIn("25005,50 RON", answer["highlights"][0]["text"])
+                self.assertEqual(set(answer["highlights"][0]["evidence_ids"]),
+                                 {card["procurement_reference"] + ".export" for card in self.cards})
+        quantity = self.demo("Câte topuri s-au cumpărat în total pentru toate cele trei achiziții?")
+        self.assertEqual(quantity["status"], "insufficient_evidence")
+        self.assertFalse(quantity["highlights"])
+        for scope in ("ambele achiziții", "toate cele două achiziții"):
+            pair = self.demo(f"Care este suma totală pentru {scope}?")
+            self.assertIn("24205 RON", pair["highlights"][0]["text"])
+        subset = self.demo("Care e suma totală pentru toate achizițiile, fără DA40953191?")
+        self.assertIn("24700,50 RON", subset["highlights"][0]["text"])
+
+    def test_requested_count_must_be_available(self):
+        for question in ("Care este suma totală combinată pentru cele trei achiziții?",
+                         "Care este suma totală a celor 3 fișe?",
+                         "Care e suma totală în cele patru achiziții?",
+                         "Câte topuri s-au cumpărat în total pentru 5 achiziții?",
+                         "Câte topuri au fost cumpărate în total în trei achiziții?"):
+            with self.subTest(question=question):
+                answer = answer_question(question, self.cards[:2])
+                self.assertEqual(answer.status, "needs_clarification")
+                self.assertFalse(answer.highlights)
+
+    def test_thresholds_use_total_and_honor_boundaries(self):
+        for cards in (self.cards, self.cards[::-1]):
+            for op, expected in (("sub", None), ("peste", "24700,50"), ("de peste", "24700,50"),
+                                 ("cel mult", "305"), ("cel puțin", "25005,50"), ("<=", "305"),
+                                 ("mai mult de", "24700,50"), ("mai puțin de", None),
+                                 ("mai mari de", "24700,50"), ("mai mici de", None)):
+                with self.subTest(op=op):
+                    answer = answer_question(f"Care este suma totală pentru achizițiile {op} 305 lei?", cards)
+                    if expected is None:
+                        self.assertEqual(answer.status, "no_match")
+                        self.assertFalse(answer.facts)
+                    else:
+                        self.assertEqual(answer.status, "ok")
+                        self.assertIn(f"{expected} RON", answer.highlights[0].text)
+        q = "Câte topuri s-au cumpărat în total pentru achizițiile sub 305 lei?"
+        self.assertEqual(self.demo(q)["status"], "no_match")
+        self.assertEqual(self.demo("Care este suma totală sub 305 lei?")["status"], "no_match")
+        price = self.demo("Care este prețul pe top din achizițiile de peste 305 lei?")
+        self.assertEqual(price["status"], "insufficient_evidence")
+        self.assertEqual({r["procurement_reference"] for r in price["rows"]}, {"DA40892403", "DA40737840"})
+
+    def test_threshold_lookups_and_partial_aggregates(self):
+        for question, refs in (
+            ("Care sunt achizițiile de peste 305 lei?", {"DA40892403", "DA40737840"}),
+            ("Cine a plătit 305 lei?", {"DA40953191"}),
+        ):
+            with self.subTest(question=question):
+                result = answer_question(question, self.cards)
+                self.assertEqual(result.status, "ok")
+                self.assertEqual({row.procurement_reference for row in result.rows}, refs)
+                self.assertEqual({f.id for f in result.highlights}, {f"{ref}.amount_total" for ref in refs})
+        result = answer_question("Care e suma totală pentru toate achizițiile cu prețul pe top sub 12 lei?",
+                                 self.cards)
+        self.assertEqual(result.status, "insufficient_evidence")
+        self.assertFalse(result.highlights)
+
+    def test_price_conditions_filter_sale_or_catalog_without_using_total(self):
+        for q, ref, field in (
+            ("Cine a plătit 12,20 lei pe top?", "DA40953191", "sale_unit_price"),
+            ("Cine a plătit 11,95 RON/top?", "DA40892403", "sale_unit_price"),
+            ("Care achiziție are prețul pe top sub 12 lei?", "DA40892403", "sale_unit_price"),
+            ("Care este prețul unitar peste 12 lei?", "DA40953191", "sale_unit_price"),
+            ("Ce preț de catalog sub 12,50 lei are DA40892403?", "DA40892403", "catalog_unit_price"),
+            ("Câte topuri s-au cumpărat la 12,20 lei pe top?", "DA40953191", "quantity"),
+        ):
+            for cards in (self.cards, self.cards[::-1]):
+                with self.subTest(question=q):
+                    result = answer_question(q, cards)
+                    self.assertEqual(result.status, "ok")
+                    self.assertEqual([f.id for f in result.highlights], [f"{ref}.{field}"])
+                    self.assertTrue(all(f.id.startswith(ref) for f in result.facts))
+        self.assertEqual(answer_question("Cine a plătit 12,20 lei pe top în DA40892403?", self.cards).status,
+                         "no_match")
+        self.assertEqual(answer_question("Cine a plătit între 11 și 12 lei pe top?", self.cards).status,
+                         "needs_clarification")
+
+    def test_geographical_qualifiers_cannot_select_another_county(self):
+        for buyer in ("DGASPC în județul Cluj", "DGASPC în Cluj", "Spitalul în Iași", "spitalele din Cluj"):
+            with self.subTest(buyer=buyer):
+                answer = answer_question(f"Cât a costat un top la {buyer}?", self.cards, select_facts=self.unexpected)
+                self.assertEqual(answer.status, "needs_clarification")
+                self.assertFalse(answer.facts)
+        self.assertEqual(answer_question("Cât a costat un top la DGASPC în județul Gorj?", self.cards).status, "ok")
+
+    def test_plural_hospitals_never_include_dgaspc(self):
+        result = self.demo("Care e suma totală pentru ambele spitale?")
+        self.assertEqual(result["status"], "ok")
+        self.assertIn("24700,50 RON", result["highlights"][0]["text"])
+        self.assertEqual(set(result["highlights"][0]["evidence_ids"]), {"DA40892403.export", "DA40737840.export"})
+        result = self.demo("Câte topuri au cumpărat spitalele în total?")
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertFalse(result["highlights"])
+        self.assertEqual(len(result["rows"]), 2)

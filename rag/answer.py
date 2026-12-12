@@ -6,7 +6,7 @@ from decimal import Decimal
 import re
 from typing import Literal
 
-from .authorities import HOSPITAL, PILOT_AUTHORITIES, authority_name
+from .authorities import HOSPITAL, HOSPITALS, PILOT_AUTHORITIES, authority_name
 from .provenance import SPEC, conflicting_locations, location, mismatch
 from .question import INTENTS, Intent, Question, interpret
 
@@ -372,13 +372,13 @@ def _by_authority(records: Sequence[Mapping], request: Question) -> list[Mapping
             return Answer("insufficient_evidence", "Instituția nu corespunde referinței DA din pilot.")
     selected = set()
     for wanted in request.authorities:
-        if wanted == HOSPITAL:
+        if wanted in (HOSPITAL, HOSPITALS):
             matches = {name for name in names if name.startswith(("spital ", "spitalul "))}
         else:
             matches = {wanted}.intersection(names)
         if not matches:
             return Answer("no_match", "Nu am găsit instituția cerută în fișele selectate.")
-        if len(matches) > 1:
+        if len(matches) > 1 and wanted != HOSPITALS:
             return Answer("needs_clarification", "Precizează localitatea spitalului sau referința DA.")
         selected.update(matches)
     result = [record for record, name in zip(records, names) if name in selected]
@@ -387,14 +387,46 @@ def _by_authority(records: Sequence[Mapping], request: Question) -> list[Mapping
     return result
 
 
-def _scope_cards(records: Sequence[Mapping], request: Question) -> tuple[_Card, ...] | Answer:
+def _by_money(cards: tuple[_Card, ...], request: Question) -> tuple[_Card, ...] | Answer:
+    money = request.money
+    if money is None:
+        return cards
+    matches = []
+    missing = False
+    for card in cards:
+        row = card.row
+        amount = getattr(row, money.field)
+        if row.currency != "RON" or (money.field != "amount_total" and row.unit != "top") or amount is None:
+            missing = True
+        elif money.matches(amount):
+            matches.append(card)
+    # A documented price is a valid individual hit. A sum needs a complete population.
+    if missing and (not matches or request.all_records or request.intent in ("quantity_sum", "spend_sum")):
+        return Answer("insufficient_evidence", "Nu putem verifica filtrul în lei pentru toate fișele.")
+    if not matches:
+        return Answer("no_match", "Nicio fișă nu corespunde condiției în lei.")
+    if money.field == "amount_total" and money.comparison == "eq" and (len(matches) > 1 or len(request.references) > 1):
+        return Answer("needs_clarification", "Precizează o singură referință DA pentru acest total.")
+    return tuple(matches)
+
+
+def _scope_cards(
+    records: Sequence[Mapping], request: Question, selected_references: Sequence[str] | None,
+) -> tuple[_Card, ...] | Answer:
     """Restrict the answer to supported records before making any facts available."""
     for record in records:
         if not isinstance(record, Mapping):
             raise ValueError("Fiecare fișă trebuie să fie un obiect JSON.")
         if not isinstance(record.get("procurement_reference"), str):
             raise ValueError("Fiecare fișă trebuie să conțină o referință DA.")
-    records = [r for r in records if r.get("procurement_reference") not in request.excluded]
+    # A disputed source remains disputed even if a DA or buyer filter hides one owner.
+    conflicts = conflicting_locations(records)
+    if selected_references is not None:
+        selected = set(selected_references)
+        records = [r for r in records if r["procurement_reference"] in selected]
+        if selected.difference(r["procurement_reference"] for r in records):
+            return Answer("no_match", "Nu am găsit toate fișele selectate.")
+    records = [r for r in records if r["procurement_reference"] not in request.excluded]
     references = set(request.references)
     if references:
         records = [record for record in records if record.get("procurement_reference") in references]
@@ -413,20 +445,15 @@ def _scope_cards(records: Sequence[Mapping], request: Question) -> tuple[_Card, 
             return filtered
         records = filtered
 
-    conflicts = conflicting_locations(records)
     cards = tuple(_read_card(record, conflicts) for record in records)
     if any(card.incompatible for card in cards):
         return Answer("needs_clarification", "Verifică moneda, unitatea și specificațiile față de sursele pilotului.")
-    if request.amount is not None:
-        matches = tuple(c for c in cards if c.row.currency == "RON" and c.row.amount_total == request.amount)
-        if not matches:
-            return Answer("no_match", "Nu am găsit totalul cerut în fișele selectate.")
-        if len(matches) > 1 or len(references) > 1:
-            return Answer("needs_clarification", "Precizează o singură referință DA pentru acest total.")
-        cards = matches
-    if request.both and len(cards) != 2:
-        return Answer("needs_clarification", "Precizează cele două referințe DA.")
-    return cards
+    scoped = _by_money(cards, request)
+    if isinstance(scoped, Answer):
+        return scoped
+    if request.expected_count is not None and len(scoped) != request.expected_count:
+        return Answer("needs_clarification", f"Precizează referințele DA pentru cele {request.expected_count} fișe.")
+    return scoped
 
 
 def answer_question(
@@ -435,6 +462,7 @@ def answer_question(
     *,
     intent: Intent = "auto",
     select_facts: FactSelector | None = None,
+    selected_references: Sequence[str] | None = None,
 ) -> Answer:
     """Infer the requested calculation. Use intent='lookup' to list facts without comparing."""
     if not question.strip():
@@ -443,7 +471,7 @@ def answer_question(
         raise ValueError(f"Tip de răspuns necunoscut: {intent}")
 
     request = interpret(question, intent)
-    scoped = _scope_cards(records, request)
+    scoped = _scope_cards(records, request, selected_references)
     if isinstance(scoped, Answer):
         return scoped
     cards = scoped
@@ -458,6 +486,8 @@ def answer_question(
     status: Status = "ok"
     explanation = "Valorile de mai jos provin din fișele disponibile în extrasul A4."
     highlights: list[Fact] = []
+    if request.intent == "spend_sum" and request.money and len(cards) == 1:
+        request = replace(request, intent="total")
     field = REQUESTED_FIELDS.get(request.intent)
     if request.intent == "quantity_sum" and len(cards) == 1:
         field = "quantity"

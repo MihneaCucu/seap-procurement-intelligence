@@ -51,3 +51,18 @@ class EvaluationTests(unittest.TestCase):
         invalid = Fact("other", "Altă valoare", ("unresolved",))
         answer = Answer("ok", "", facts=(lead, invalid), highlights=(lead,), evidence=sources)
         self.assertIn("unresolved citation", check_answer(case, answer))
+
+    def test_secondary_facts_require_correct_text_and_support_even_when_sources_resolve(self):
+        case = SCREENING_CASES[0]
+        facts = {f.id: f for f in candidate_facts()}
+        lead, ratio = facts[case.expected], facts["comparison.quantity"]
+        sources = tuple(Evidence(k, url, frozenset(), source_sheet=sheet, source_row_number=row)
+                        for k, (url, sheet, row) in LOCATIONS.items())
+        for wrong in (replace(ratio, text="Raportul este de 999 de ori."),
+                      replace(ratio, evidence_ids=("DA40892403.export",)),
+                      replace(ratio, id="unknown")):
+            for field in ("highlights", "facts"):
+                with self.subTest(field=field, wrong=wrong):
+                    answer = Answer("ok", "", highlights=(lead, ratio), facts=(lead, ratio), evidence=sources)
+                    self.assertEqual(check_answer(case, answer), [])
+                    self.assertTrue(check_answer(case, replace(answer, **{field: (lead, wrong)})))

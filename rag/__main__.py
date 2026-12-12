@@ -56,14 +56,6 @@ def main() -> None:
             for line in path.read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
-        if args.da:
-            by_da = {card["procurement_reference"] for card in records}
-            records = (
-                [card for card in records if card["procurement_reference"] in args.da]
-                if by_da.issuperset(args.da)
-                else []
-            )
-
         selector = None
         if args.ollama:
             selector = OllamaFactSelector(model=args.ollama, port=args.ollama_port, cpu_only=args.ollama_cpu)
@@ -73,7 +65,9 @@ def main() -> None:
                 parser.error("--openai necesită OPENAI_API_KEY și OPENAI_MODEL.")
             selector = OpenAIFactSelector(api_key=api_key, model=model)
 
-        answer = answer_question(args.question, records, intent=args.intent, select_facts=selector)
+        answer = answer_question(
+            args.question, records, intent=args.intent, select_facts=selector, selected_references=args.da
+        )
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
 

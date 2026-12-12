@@ -4,6 +4,9 @@ from copy import deepcopy
 from decimal import Decimal
 import json
 from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
@@ -196,3 +199,28 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(len(results), 24)
         self.assertFalse(any(r["errors"] for r in results))
         self.assertEqual([r["selector_top1"] for r in results if r["selector_calls"]], [False] * 3)
+
+    def test_conflicts_survive_scope_filters(self):
+        pair = [self.synthetic(1), self.synthetic(2)]
+        pair[1]["authority_name"] = "Spitalul din Târgoviște"
+        pair[0]["evidence"][1]["url"] = pair[1]["evidence"][1]["url"]
+        for q in ("Preț pe top în DA1?", "Preț pe top la DGASPC?", "Preț pe top fără DA2?"):
+            with self.subTest(question=q):
+                answer = answer_question(q, pair)
+                self.assertEqual(answer.status, "insufficient_evidence")
+                self.assertFalse(answer.highlights)
+                self.assertIsNone(answer.rows[0].sale_unit_price)
+
+    def test_cli_da_cannot_hide_a_shared_export_row(self):
+        pair = [self.synthetic(1), self.synthetic(2)]
+        pair[1]["evidence"][0]["source_row_number"] = pair[0]["evidence"][0]["source_row_number"]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cards.jsonl"
+            path.write_text("\n".join(map(json.dumps, pair)), encoding="utf-8")
+            result = json.loads(subprocess.check_output(
+                [sys.executable, "-m", "rag", "Care e valoarea totală?", "--cards", str(path),
+                 "--da", "DA1", "--json"], cwd=Path(__file__).resolve().parents[2],
+            ))
+        self.assertEqual(result["status"], "insufficient_evidence")
+        self.assertFalse(result["highlights"])
+        self.assertIsNone(result["rows"][0]["amount_total"])
