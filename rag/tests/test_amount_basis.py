@@ -30,6 +30,19 @@ class AmountBasisTests(TestCase):
                 self.assertFalse(a.rows or a.facts or a.evidence or a.highlights)
                 selector.assert_not_called()
 
+    def test_settled_amount_requires_payment_evidence(self):
+        for question in (
+            "Cât a fost suma achitată pentru DA81000001?",
+            "Ce total a achitat instituția pentru DA81000001?",
+            "Care este valoarea neachitată pentru DA81000001?",
+            "Ce sumă apare la DA81000001 dacă plata a fost efectuată?",
+        ):
+            with self.subTest(question=question):
+                answer = answer_question(question, [purchase(1)])
+                self.assertEqual(answer.status, "needs_clarification")
+                self.assertIn("plata efectivă", answer.explanation)
+                self.assertFalse(answer.rows or answer.facts or answer.evidence or answer.highlights)
+
     def test_awarded_amount_is_distinct_from_estimate(self):
         a = answer_question("Ce valoare atribuită apare pentru DA81000001?", [purchase(1)])
         self.assertEqual(a.status, "ok", a.explanation)

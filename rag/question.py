@@ -344,7 +344,8 @@ def _unsupported_operation(main: str, request: str) -> str | None:
     if re.search(r"\b(?:estim\w*|buget\w*|preconiz\w*|prevazut\w*)\b", request):
         return "Fișele nu confirmă estimarea sau bugetul. Poți cere valoarea totală publicată."
     if re.search(r"\b(?:virat\w*|virament\w*|transfer\w*|decont\w*|prin banca|extras\w* de cont|"
-                 r"ordin\w* de plata|(?:platit\w*|plata|achitat\w*) efectiv\w*|efectiv (?:platit|achitat)\w*)\b",
+                 r"ordin\w* de plata|(?:ne)?achit\w*|neplatit\w*|plata (?:a fost )?efectuat\w*|"
+                 r"(?:platit\w*|plata) efectiv\w*|efectiv platit\w*)\b",
                  request):
         return "Totalul publicat nu confirmă plata efectivă. Poți cere totalul din export."
     # Counting and grouping can be requested before or after a conditional
