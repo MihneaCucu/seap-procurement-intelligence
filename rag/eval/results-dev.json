@@ -1,0 +1,83 @@
+{
+  "set": "dev",
+  "model": "fără model (răspuns calculat local)",
+  "corpus": "3 fișe (a4_pilot.jsonl, a4_export_only.jsonl), sha256 2dfef402dbd5",
+  "commit": "d0f6ad3",
+  "summary": [
+    {
+      "kind": "search",
+      "label": "Căutare",
+      "passed": 0,
+      "total": 1,
+      "top1": 0
+    },
+    {
+      "kind": "numeric",
+      "label": "Numerică",
+      "passed": 1,
+      "total": 1
+    },
+    {
+      "kind": "refusal",
+      "label": "Dovezi insuficiente",
+      "passed": 3,
+      "total": 4
+    }
+  ],
+  "cases": [
+    {
+      "id": "D1",
+      "kind": "numeric",
+      "question": "Care a avut prețul mai mic pe top între DA40892403 și DA40953191?",
+      "passed": true,
+      "expected": "DA40892403 sale_unit_price = 11.95 RON/top; DA40953191 sale_unit_price = 12.20 RON/top; diferență 0,25 · sursă DA40892403.sicap, DA40953191.sicap",
+      "received": "[ok] DA40892403 are cel mai mic preț de vânzare afișat, cu 0,25 RON/top mai puțin decât DA40953191.",
+      "reason": "valoare, unitate și sursă corecte"
+    },
+    {
+      "id": "D2",
+      "kind": "refusal",
+      "question": "Cât a costat DA40737840 pe top?",
+      "passed": true,
+      "expected": "insufficient_evidence, motiv despre preț de vânzare",
+      "received": "[insufficient_evidence] Câmpul «preț de vânzare» nu este documentat pentru DA40737840. Lipsește și cantitatea cumpărată. Totalul singur nu indică prețul pe top.",
+      "reason": "stare și motiv corecte"
+    },
+    {
+      "id": "D3",
+      "kind": "refusal",
+      "question": "Cât au costat tonerele la Brașov?",
+      "passed": true,
+      "expected": "no_match, motiv despre Nu am găsit",
+      "received": "[no_match] Nu am găsit o fișă potrivită în extrasul A4 disponibil.",
+      "reason": "stare și motiv corecte"
+    },
+    {
+      "id": "D4",
+      "kind": "search",
+      "question": "Cât a costat hârtia A4 la spitalul din Cluj?",
+      "passed": false,
+      "expected": "nicio fișă",
+      "received": "1. DA40737840, 2. DA40892403, 3. DA40953191",
+      "reason": "a returnat 3 fișe nepotrivite"
+    },
+    {
+      "id": "D5",
+      "kind": "refusal",
+      "question": "Care e prețul pe top la hârtia A4 de 90 g?",
+      "passed": false,
+      "expected": "no_match / insufficient_evidence, motiv despre 90",
+      "received": "[needs_clarification] Indică referința DA pentru instituția solicitată.",
+      "reason": "stare needs_clarification; motivul nu numește informația cerută"
+    },
+    {
+      "id": "D6",
+      "kind": "refusal",
+      "question": "Care a avut prețul mai mic pe top?",
+      "passed": true,
+      "expected": "insufficient_evidence / needs_clarification, motiv despre DA40737840",
+      "received": "[insufficient_evidence] Prețul de vânzare pe unitate lipsește pentru DA40737840.",
+      "reason": "stare și motiv corecte"
+    }
+  ]
+}

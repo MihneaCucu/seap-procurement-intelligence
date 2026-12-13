@@ -1,0 +1,178 @@
+{
+  "set": "test",
+  "model": "fără model (răspuns calculat local)",
+  "corpus": "3 fișe (a4_pilot.jsonl, a4_export_only.jsonl), sha256 2dfef402dbd5",
+  "commit": "d0f6ad3",
+  "summary": [
+    {
+      "kind": "search",
+      "label": "Căutare",
+      "passed": 6,
+      "total": 6,
+      "target": 5,
+      "met": true,
+      "top1": 6
+    },
+    {
+      "kind": "numeric",
+      "label": "Numerică",
+      "passed": 3,
+      "total": 3,
+      "target": 3,
+      "met": true
+    },
+    {
+      "kind": "refusal",
+      "label": "Dovezi insuficiente",
+      "passed": 1,
+      "total": 3,
+      "target": 3,
+      "met": false
+    },
+    {
+      "kind": "integration",
+      "label": "Eroare de integrare",
+      "passed": 3,
+      "total": 3,
+      "target": 3,
+      "met": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "S1",
+      "kind": "search",
+      "question": "Arată-mi achiziția de hârtie de la spitalul din Târgoviște.",
+      "passed": true,
+      "expected": "DA40892403 în top 3",
+      "received": "1. DA40892403, 2. DA40737840, 3. DA40953191",
+      "reason": "găsit în top 3; returnează și DA40737840, DA40953191"
+    },
+    {
+      "id": "S2",
+      "kind": "search",
+      "question": "hartie xerox pentru DGASPC Gorj",
+      "passed": true,
+      "expected": "DA40953191 în top 3",
+      "received": "1. DA40953191, 2. DA40737840, 3. DA40892403",
+      "reason": "găsit în top 3; returnează și DA40737840, DA40892403"
+    },
+    {
+      "id": "S3",
+      "kind": "search",
+      "question": "Ce a cumpărat spitalul de pneumoftiziologie din Constanța?",
+      "passed": true,
+      "expected": "DA40737840 în top 3",
+      "received": "1. DA40737840, 2. DA40892403",
+      "reason": "găsit în top 3; returnează și DA40892403"
+    },
+    {
+      "id": "S4",
+      "kind": "search",
+      "question": "detalii despre da40953191",
+      "passed": true,
+      "expected": "DA40953191 în top 3",
+      "received": "1. DA40953191",
+      "reason": "găsit în top 3"
+    },
+    {
+      "id": "S5",
+      "kind": "search",
+      "question": "Compară hârtia cumpărată la Târgoviște cu cea de la Tg Jiu.",
+      "passed": true,
+      "expected": "DA40892403 și DA40953191 (ambele) în top 3",
+      "received": "1. DA40953191, 2. DA40892403, 3. DA40737840",
+      "reason": "găsit în top 3; returnează și DA40737840"
+    },
+    {
+      "id": "S6",
+      "kind": "search",
+      "question": "Hârtie copiator Xerox Premier",
+      "passed": true,
+      "expected": "DA40737840 în top 3",
+      "received": "1. DA40737840, 2. DA40892403, 3. DA40953191",
+      "reason": "găsit în top 3; returnează și DA40892403, DA40953191"
+    },
+    {
+      "id": "N1",
+      "kind": "numeric",
+      "question": "Care a fost prețul de vânzare pe top la spitalul din Târgoviște?",
+      "passed": true,
+      "expected": "DA40892403 sale_unit_price = 11.95 RON/top · sursă DA40892403.sicap",
+      "received": "[ok] DA40892403 — preț de vânzare 11,95 RON/top.",
+      "reason": "valoare, unitate și sursă corecte"
+    },
+    {
+      "id": "N2",
+      "kind": "numeric",
+      "question": "Care este valoarea totală a achiziției DA40737840?",
+      "passed": true,
+      "expected": "DA40737840 amount_total = 800.50 RON · sursă DA40737840.export",
+      "received": "[ok] DA40737840 — valoare totală 800,50 RON.",
+      "reason": "valoare, unitate și sursă corecte"
+    },
+    {
+      "id": "N3",
+      "kind": "numeric",
+      "question": "Cu cât a fost mai mic prețul pe top la DA40892403 față de DA40953191?",
+      "passed": true,
+      "expected": "DA40892403 sale_unit_price = 11.95 RON/top; DA40953191 sale_unit_price = 12.20 RON/top; diferență 0,25 · sursă DA40892403.sicap, DA40953191.sicap",
+      "received": "[ok] DA40892403 are cel mai mic preț de vânzare afișat, cu 0,25 RON/top mai puțin decât DA40953191.",
+      "reason": "valoare, unitate și sursă corecte"
+    },
+    {
+      "id": "R1",
+      "kind": "refusal",
+      "question": "Cât a costat un top de hârtie la spitalul din Constanța?",
+      "passed": true,
+      "expected": "insufficient_evidence, motiv despre preț de vânzare",
+      "received": "[insufficient_evidence] Câmpul «preț de vânzare» nu este documentat pentru DA40737840. Lipsește și cantitatea cumpărată. Totalul singur nu indică prețul pe top.",
+      "reason": "stare și motiv corecte"
+    },
+    {
+      "id": "R2",
+      "kind": "refusal",
+      "question": "Care este prețul pe top la DA40892403 în euro?",
+      "passed": false,
+      "expected": "insufficient_evidence / no_match / needs_clarification, motiv despre EUR / euro / moned",
+      "received": "[needs_clarification] Pilotul compară valori în RON. Dorești sumele publicate în lei?",
+      "reason": "motivul nu numește informația cerută"
+    },
+    {
+      "id": "R3",
+      "kind": "refusal",
+      "question": "Câte topuri de hârtie A3 a cumpărat spitalul din Târgoviște?",
+      "passed": false,
+      "expected": "insufficient_evidence / no_match / needs_clarification, motiv despre A3 / format",
+      "received": "[no_match] Nu am găsit instituția cerută în fișele selectate.",
+      "reason": "motivul nu numește informația cerută"
+    },
+    {
+      "id": "X1",
+      "kind": "integration",
+      "question": "Cu cât a fost mai mic prețul pe top la DA40892403 față de DA40953191?",
+      "passed": true,
+      "expected": "model_unavailable; tabel și surse identice cu răspunsul local",
+      "received": "[model_unavailable] 2 rânduri, 4 surse",
+      "reason": "API-ul nu răspunde: tabelul și sursele rămân corecte"
+    },
+    {
+      "id": "X2",
+      "kind": "integration",
+      "question": "Cu cât a fost mai mic prețul pe top la DA40892403 față de DA40953191?",
+      "passed": true,
+      "expected": "model_unavailable; tabel și surse identice cu răspunsul local",
+      "received": "[model_unavailable] 2 rânduri, 4 surse",
+      "reason": "modelul citează o sursă inexistentă: tabelul și sursele rămân corecte"
+    },
+    {
+      "id": "X3",
+      "kind": "integration",
+      "question": "Cu cât a fost mai mic prețul pe top la DA40892403 față de DA40953191?",
+      "passed": true,
+      "expected": "model_unavailable; tabel și surse identice cu răspunsul local",
+      "received": "[model_unavailable] 2 rânduri, 4 surse",
+      "reason": "modelul returnează o cifră greșită: tabelul și sursele rămân corecte"
+    }
+  ]
+}

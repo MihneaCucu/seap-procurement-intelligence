@@ -53,7 +53,7 @@ python -m pip install -r rag/requirements.txt
 streamlit run rag/app.py
 ```
 
-See [rag/APP.md](rag/APP.md) for the demo questions and the tests, and [rag/RETRIEVE.md](rag/RETRIEVE.md) for the search.
+See [rag/APP.md](rag/APP.md) for the demo questions, [rag/EVALUATION.md](rag/EVALUATION.md) for the fixed evaluation set and its results (`python -m rag.evaluate`), and [rag/RETRIEVE.md](rag/RETRIEVE.md) for the search.
 
 ## Processing status
 

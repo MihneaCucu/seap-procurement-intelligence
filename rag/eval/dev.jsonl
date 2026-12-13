@@ -1,0 +1,6 @@
+{"id": "D1", "kind": "numeric", "question": "Care a avut prețul mai mic pe top între DA40892403 și DA40953191?", "rows": {"DA40892403": {"sale_unit_price": "11.95"}, "DA40953191": {"sale_unit_price": "12.20"}}, "currency": "RON", "unit": "top", "sources": ["DA40892403.sicap", "DA40953191.sicap"], "text": "0,25"}
+{"id": "D2", "kind": "refusal", "question": "Cât a costat DA40737840 pe top?", "status": ["insufficient_evidence"], "reason": ["preț de vânzare"], "rows": {"DA40737840": {"amount_total": "800.50"}}}
+{"id": "D3", "kind": "refusal", "question": "Cât au costat tonerele la Brașov?", "status": ["no_match"], "reason": ["Nu am găsit"]}
+{"id": "D4", "kind": "search", "question": "Cât a costat hârtia A4 la spitalul din Cluj?", "relevant": [], "note": "Nicio fișă din Cluj: căutarea corectă nu returnează nimic."}
+{"id": "D5", "kind": "refusal", "question": "Care e prețul pe top la hârtia A4 de 90 g?", "status": ["no_match", "insufficient_evidence"], "reason": ["90"]}
+{"id": "D6", "kind": "refusal", "question": "Care a avut prețul mai mic pe top?", "status": ["insufficient_evidence", "needs_clarification"], "reason": ["DA40737840"]}
