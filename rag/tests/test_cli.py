@@ -12,7 +12,7 @@ class CLITest(unittest.TestCase):
             cwd=Path(__file__).resolve().parents[2],
             check=True,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
         )
         answer = json.loads(result.stdout)
         self.assertEqual(answer["status"], "insufficient_evidence")
