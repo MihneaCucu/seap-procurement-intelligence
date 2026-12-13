@@ -183,6 +183,14 @@ def mentioned_authorities(text: str) -> tuple[str, ...] | None:
             remaining = re.sub(pattern, "loc_pilot", remaining)
     if re.search(r"\b(?:municipiul|judetul)\b", remaining):
         return None
+    # "La care achiziție" introduces a question, not a buyer. Preserve the
+    # rest so that an unresolved place still blocks the comparison.
+    remaining = re.sub(
+        r"\bla care (?=(?:achizitie|fisa|dintre (?:cele|achizitiile|fisele|loc_pilot|da\d+))\b)",
+        "care ", remaining,
+    )
+    # Apply the same location checks to both sides of "față de X, la Y".
+    remaining = re.sub(r"\bfata de (?!(?:pret\w*|valoare\w*|total\w*|cantitat\w*)\b)", "la ", remaining)
     # Resolve both ends of a location list, regardless of which one was named first.
     if re.search(r"\b(?:pentru|la(?! (?:ce|cat) (?:pret|sum|valoar|cantitat|total)\w*\b)) "
                  r"(?!loc_pilot\b|si\b|sau\b|da\b|da\d|spital\w*\b|dgaspc\b|achiziti\w*\b|"
@@ -202,7 +210,7 @@ def mentioned_authorities(text: str) -> tuple[str, ...] | None:
             if "loc_pilot" in pair and pair - {"loc_pilot", "dgaspc", "spital", "spitale"}:
                 return None
     if re.search(r"\b(?:din|in|loc_pilot (?:si|sau)) (?!loc_pilot\b|da[ -]?\d+|[tq]\s*\d|trim\w*\b|"
-                 r"anul\b|export\w*\b|catalog\w*\b|achiziti\w*\b|fis\w*\b|pilot\w*\b|extras\w*\b|"
+                 r"anul\b|datele\b|export\w*\b|catalog\w*\b|achiziti\w*\b|fis\w*\b|pilot\w*\b|extras\w*\b|"
                  r"(?:acest (?:grup|lot|set|extras)|aceasta (?:lista|selectie))(?: de (?:achizitii|fise))?(?=[,.:;!?]|$)|"
                  r"fiecare (?:achizitie|fisa)\b|cele\b|toate\b|ambele\b|total\w*\b|spital\w*\b|dgaspc\b|vanzare\b|care\b|"
                  r"lei\b|ron\b|bani\b|afara\b|valoare\w*\b|suma\b)[a-z]+\b", remaining):
