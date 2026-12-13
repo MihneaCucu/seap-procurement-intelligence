@@ -12,9 +12,9 @@ YEAR = re.compile(r"\b(?:19|20)\d{2}\b(?!\s*(?:de )?(?:topuri|coli|foi|file|g|gr
 QUARTER = re.compile(r"\b(?:[tq](?=\s*\d)|trim\.?|trimestrul)\s*(?:al )?(iv|iii|ii|i|[1-4])(?:-lea)?\b")
 UNSUPPORTED = re.compile(
     r"\b(?:ianuarie|februarie|martie|aprilie|mai(?= \d{4})|iunie|iulie|august|septembrie|octombrie|"
-    r"noiembrie|decembrie|luna|semestr\w*|anul trecut|anul acesta|anul curent|anul viitor|"
+    r"noiembrie|decembrie|luna|semestr\w*|anul (?:trecut|acesta|curent|viitor|anterior|precedent|urmator)|"
     r"trimestr\w*|[tq]\s*\d+)\b"
-    r"|\b(?:inainte de|dupa|pana in|pana la|incepand(?: cu| din)?|anterior|ulterior|intre|de la)\s+(?:anul )?\d{4}\b"
+    r"|\b(?:inainte de|dupa|pana in|pana la|incepand(?: cu| din)?|anterio\w*|ulterio\w*|intre|de la)\s+(?:anul )?\d{4}\b"
     r"|\b\d{1,4}[./\-–]\d{1,4}\b"
 )
 
@@ -44,6 +44,11 @@ def award_period(text: str) -> AwardPeriod | None:
     years = YEAR.findall(text)
     quarters = QUARTER.findall(text)
     remaining = QUARTER.sub(" ", text)
+    if (years or quarters) and re.search(
+        r"\b(?:finalizat\w*|finalizari\w*|publicari\w*|publicat(?:e|a)? (?:in|din)|"
+        r"incheiat\w*|semnat\w*|data (?:platii|contractului))\b", text
+    ):
+        raise ValueError("Pot filtra perioada doar după data atribuirii, nu după publicare sau finalizare.")
     if UNSUPPORTED.search(remaining):
         raise ValueError("Precizează anul atribuirii și, opțional, trimestrul.")
     if not years and not quarters:

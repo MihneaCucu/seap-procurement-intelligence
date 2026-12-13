@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 import json
 from pathlib import Path
+import re
 from urllib.parse import urlsplit
 
 
@@ -19,12 +20,18 @@ def _page(source: Mapping) -> tuple[str, str]:
     if not isinstance(url, str):
         raise ValueError("Lipsește URL-ul dovezii.")
     parsed = urlsplit(url)
-    if parsed.scheme != "https" or not parsed.hostname:
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+            or any(c.isspace() for c in url)):
         raise ValueError("Sursa trebuie să aibă un URL HTTPS.")
     host = parsed.hostname.lower()
     if parsed.port not in (443, None):
         host += f":{parsed.port}"
-    return host, parsed.path.rstrip("/")
+    path = parsed.path.rstrip("/")
+    # CKAN links may use a dataset slug or UUID for the same resource,
+    # including a /download/file suffix. Identify the resource itself.
+    if host == "data.gov.ro" and (m := re.search(r"/resource/([^/]+)(?:/|$)", path)):
+        path = "/resource/" + m[1].lower()
+    return host, path
 
 
 # Determine the type of a reviewed URL independently of the card's label.
@@ -65,10 +72,14 @@ def conflicting_locations(records) -> set[tuple]:
         for source in sources:
             if not isinstance(source, Mapping):
                 raise ValueError("Fiecare dovadă trebuie să fie un obiect JSON.")
-            key = location(source)
-            if key is not None:
-                ref = record.get("procurement_reference")
-                if owners.setdefault(key, ref) != ref:
+            ref = record.get("procurement_reference")
+            source_id = source.get("id")
+            if not isinstance(source_id, str) or not source_id.strip():
+                raise ValueError(f"{ref}: dovada trebuie să aibă un ID.")
+            # Opaque IDs are also used as keys in the rendered answer. A
+            # second owner must not be hidden by a later buyer/DA filter.
+            for key in (location(source), ("id", source_id)):
+                if key is not None and owners.setdefault(key, ref) != ref:
                     conflicts.add(key)
     return conflicts
 
@@ -77,8 +88,13 @@ def mismatch(record: Mapping, source: Mapping) -> str | None:
     """Check a known pilot location and each attributed observation, including its units."""
     ref = record["procurement_reference"]
     kind = source.get("kind")
-    if kind not in ("seap_export", "sicap_page") or PAGE_KINDS.get(_page(source), kind) != kind:
+    page = _page(source)
+    if kind not in ("seap_export", "sicap_page") or PAGE_KINDS.get(page, kind) != kind:
         return "location"
+    if page[0] == "data.gov.ro" and page[1].startswith("/resource/"):
+        resource = source.get("resource_id")
+        if kind != "seap_export" or (resource is not None and str(resource).lower() != page[1].split("/")[-1]):
+            return "location"
     if ref not in PILOT:
         return "location" if location(source) in PILOT_OWNERS else None
     expected = PILOT[ref].get(kind)

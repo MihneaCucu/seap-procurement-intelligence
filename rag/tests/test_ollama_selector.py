@@ -53,3 +53,20 @@ class OllamaFactSelectorTests(TestCase):
 
         with self.assertRaises(RuntimeError):
             self.selector("Cât a costat un top?", self.facts)
+
+    @patch("rag.ollama_selector.HTTPConnection")
+    def test_single_price_extremum_constrains_generation_and_rejects_repeated_choices(self, connection):
+        facts = (Fact("comparison.unit_price", "Minimum", ("source",)),) + tuple(
+            Fact(f"DA{i}.sale_unit_price", str(i), (f"DA{i}.sicap",)) for i in range(5)
+        )
+        client = connection.return_value
+        response = client.getresponse.return_value.__enter__.return_value
+        response.status = 200
+        response.read.return_value = json.dumps({
+            "done": True, "message": {"content": '{"choices":["1","1"]}'}
+        }).encode()
+        with self.assertRaises(RuntimeError):
+            self.selector("Cel mai mic preț pe top?", facts)
+        payload = json.loads(client.request.call_args.args[2])
+        self.assertEqual(payload["format"]["properties"]["choices"]["maxItems"], 1)
+        self.assertIn("exactly one", payload["messages"][0]["content"])
