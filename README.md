@@ -44,6 +44,17 @@ python3 scripts/import_data.py
 - Import counts and source schemas: `data/processed/import_report.json`
 - Source IDs, URLs, sizes, and licenses: `data/source_manifest.json`
 
+## A4 assistant (RAG demo)
+
+`rag/` finds and compares A4 paper purchases, and every number in an answer cites its source. The demo runs on the test cards in `rag/tests/`, without the private dataset:
+
+```bash
+python -m pip install -r rag/requirements.txt
+streamlit run rag/app.py
+```
+
+See [rag/APP.md](rag/APP.md) for the demo questions, [rag/EVALUATION.md](rag/EVALUATION.md) for the fixed evaluation set and its results (`python -m rag.evaluate`), and [rag/RETRIEVE.md](rag/RETRIEVE.md) for the search.
+
 ## Processing status
 
 The original exports have been parsed with source provenance retained. The local relational build normalizes dates and amounts, filters unusable rows and exact duplicates, and applies ONRC, CPV and privacy checks. Dataset v1 publishes the screened internal analytical views through the private dataset repository. Unresolved identities and approximate duplicate candidates remain available for further review.

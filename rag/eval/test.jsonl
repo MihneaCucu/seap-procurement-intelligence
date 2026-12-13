@@ -1,0 +1,15 @@
+{"id": "S1", "kind": "search", "question": "Arată-mi achiziția de hârtie de la spitalul din Târgoviște.", "relevant": ["DA40892403"]}
+{"id": "S2", "kind": "search", "question": "hartie xerox pentru DGASPC Gorj", "relevant": ["DA40953191"]}
+{"id": "S3", "kind": "search", "question": "Ce a cumpărat spitalul de pneumoftiziologie din Constanța?", "relevant": ["DA40737840"]}
+{"id": "S4", "kind": "search", "question": "detalii despre da40953191", "relevant": ["DA40953191"]}
+{"id": "S5", "kind": "search", "question": "Compară hârtia cumpărată la Târgoviște cu cea de la Tg Jiu.", "relevant": ["DA40892403", "DA40953191"], "need_all": true}
+{"id": "S6", "kind": "search", "question": "Hârtie copiator Xerox Premier", "relevant": ["DA40737840"]}
+{"id": "N1", "kind": "numeric", "question": "Care a fost prețul de vânzare pe top la spitalul din Târgoviște?", "rows": {"DA40892403": {"sale_unit_price": "11.95"}}, "currency": "RON", "unit": "top", "sources": ["DA40892403.sicap"]}
+{"id": "N2", "kind": "numeric", "question": "Care este valoarea totală a achiziției DA40737840?", "rows": {"DA40737840": {"amount_total": "800.50"}}, "currency": "RON", "sources": ["DA40737840.export"]}
+{"id": "N3", "kind": "numeric", "question": "Cu cât a fost mai mic prețul pe top la DA40892403 față de DA40953191?", "rows": {"DA40892403": {"sale_unit_price": "11.95"}, "DA40953191": {"sale_unit_price": "12.20"}}, "currency": "RON", "unit": "top", "sources": ["DA40892403.sicap", "DA40953191.sicap"], "text": "0,25"}
+{"id": "R1", "kind": "refusal", "question": "Cât a costat un top de hârtie la spitalul din Constanța?", "status": ["insufficient_evidence"], "reason": ["preț de vânzare"], "rows": {"DA40737840": {"amount_total": "800.50"}}}
+{"id": "R2", "kind": "refusal", "question": "Care este prețul pe top la DA40892403 în euro?", "status": ["insufficient_evidence", "no_match", "needs_clarification"], "reason": ["EUR", "euro", "moned"]}
+{"id": "R3", "kind": "refusal", "question": "Câte topuri de hârtie A3 a cumpărat spitalul din Târgoviște?", "status": ["insufficient_evidence", "no_match", "needs_clarification"], "reason": ["A3", "format"]}
+{"id": "X1", "kind": "integration", "question": "Cu cât a fost mai mic prețul pe top la DA40892403 față de DA40953191?", "model": "down"}
+{"id": "X2", "kind": "integration", "question": "Cu cât a fost mai mic prețul pe top la DA40892403 față de DA40953191?", "model": "unknown_id"}
+{"id": "X3", "kind": "integration", "question": "Cu cât a fost mai mic prețul pe top la DA40892403 față de DA40953191?", "model": "wrong_number"}
