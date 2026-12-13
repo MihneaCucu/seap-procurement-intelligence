@@ -1,3 +1,4 @@
+from copy import deepcopy
 import unittest
 
 from rag.retrieve import load_cards, retrieve
@@ -42,6 +43,36 @@ class SearchTest(unittest.TestCase):
             retrieve("hârtie", limit=0)
         with self.assertRaises(ValueError):
             retrieve("hârtie", records=[{"title": "x"}])
+
+
+class FilterTest(unittest.TestCase):
+    def setUp(self):
+        self.cards = load_cards()
+        other = deepcopy(self.cards[0])
+        other.update(procurement_reference="DA90", grammage_gsm=90)
+        other["evidence"] = [{**item, "id": item["id"].replace("DA40892403", "DA90")} for item in other["evidence"]]
+        self.cards.append(other)
+
+    def test_documented_other_grammage_is_excluded(self):
+        result = retrieve("hârtie A4 80 g/m²", records=self.cards)
+        self.assertEqual(result.filters, {"paper_size": "A4", "grammage_gsm": 80})
+        self.assertNotIn("DA90", [hit.id for hit in result.hits])
+
+    def test_undocumented_specification_is_kept(self):
+        self.assertIn("DA40737840", ids("hârtie 80 g", records=self.cards))
+
+    def test_exact_reference_still_respects_filters(self):
+        self.assertEqual(ids("DA90 la 80 g", records=self.cards), [])
+        self.assertEqual(ids("DA90 la 90 g", records=self.cards), ["DA90"])
+
+    def test_currency_and_unit_come_from_the_question(self):
+        self.assertEqual(retrieve("prețul pe top în lei").filters, {"currency": "RON", "unit": "top"})
+        self.assertEqual(retrieve("hârtie").filters, {})
+
+    def test_explicit_filters_override_and_are_validated(self):
+        self.assertEqual(ids("hârtie 80 g", filters={"grammage_gsm": 90}, records=self.cards[::3]), ["DA90"])
+        with self.assertRaises(ValueError):
+            retrieve("hârtie", {"gramaj": 80})
 
 
 if __name__ == "__main__":
