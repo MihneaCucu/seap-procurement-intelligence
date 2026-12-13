@@ -6,6 +6,7 @@ from decimal import Decimal
 import json
 import os
 from pathlib import Path
+import sys
 
 from .answer import answer_question
 from .ollama_selector import DEFAULT_MODEL, OllamaFactSelector
@@ -22,6 +23,7 @@ def _json_value(value: object) -> str | list[str]:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows pipes default to cp1252
     parser = argparse.ArgumentParser(description="Verifică răspunsul RAG pe fișe A4 deja selectate.")
     parser.add_argument("question")
     source = parser.add_mutually_exclusive_group(required=True)

@@ -144,7 +144,7 @@ def main() -> None:
             print(f"{group[0]['order']} {suite}: {sum(not r['errors'] for r in cases)}/{len(cases)}")
     failures = [r for r in results if r["errors"]]
     for failure in failures:
-        print(failure["question"], failure["errors"])
+        print(ascii(failure["question"]), ascii(failure["errors"]))
     ranked = [r for r in results if r["selector_calls"]]
     if ranked:
         print(f"Integration check (Python-ordered facts) — selector top 1: {sum(r['selector_top1'] for r in ranked)}/{len(ranked)}")

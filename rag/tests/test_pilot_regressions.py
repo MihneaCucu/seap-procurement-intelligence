@@ -18,8 +18,8 @@ from rag.evaluate_answers import evaluate
 class PilotTests(unittest.TestCase):
     def setUp(self):
         path = Path(__file__).parent
-        self.a, self.b = [json.loads(line) for line in (path / "a4_pilot.jsonl").read_text().splitlines()]
-        self.partial = json.loads((path / "a4_export_only.jsonl").read_text())
+        self.a, self.b = [json.loads(line) for line in (path / "a4_pilot.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.partial = json.loads((path / "a4_export_only.jsonl").read_text(encoding="utf-8"))
         self.pair = [self.a, self.b]
         self.unexpected = Mock(side_effect=AssertionError("unexpected selector call"))
 
