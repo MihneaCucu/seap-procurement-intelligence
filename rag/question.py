@@ -45,6 +45,7 @@ class Question:
     pairwise_difference: bool = False
     rank_buyers: bool = False
     show_bani: bool = False
+    invoice_mentioned: bool = False
 
     @property
     def include_export_only(self) -> bool:
@@ -326,12 +327,27 @@ def interpret(question: str, intent: Intent, *, records: Sequence[Mapping] = ())
     query = Question(
         references, intent, expected_count=expected_count, all_records=all_records,
         paper_spec=paper_spec, excluded=excluded, money=money, period=period,
+        invoice_mentioned=bool(re.search(r"\bfactur\w*\b", request)),
     )
-    return _resolve_intent(query, request, main, buyers)
+    resolved = _resolve_intent(query, request, main, buyers)
+    if query.invoice_mentioned and (resolved.intent != "quantity" or money or resolved.issue):
+        return Question(references, intent, (
+            "needs_clarification", "Fișele nu includ factura. Poți cere valoarea totală din export."
+        ), excluded=excluded)
+    return resolved
 
 
 def _unsupported_operation(main: str, request: str) -> str | None:
     """A detected filter cannot stand in for the statistic or grouping requested."""
+    # Check the whole request, including conditions. The published total is
+    # not evidence of an estimate, invoice or transfer, even if amounts match.
+    if re.search(r"\b(?:estim\w*|buget\w*|preconiz\w*|prevazut\w*)\b", request):
+        return "Fișele nu confirmă estimarea sau bugetul. Poți cere valoarea totală publicată."
+    if re.search(r"\b(?:virat\w*|virament\w*|transfer\w*|decont\w*|prin banca|extras\w* de cont|"
+                 r"ordin\w* de plata|(?:ne)?achit\w*|neplatit\w*|plata (?:a fost )?efectuat\w*|"
+                 r"(?:platit\w*|plata) efectiv\w*|efectiv platit\w*)\b",
+                 request):
+        return "Totalul publicat nu confirmă plata efectivă. Poți cere totalul din export."
     # Counting and grouping can be requested before or after a conditional
     # clause. Inspect them before discarding context for metric selection.
     if COUNT_REQUEST.search(request):
@@ -363,7 +379,7 @@ def _infer_intent(main: str, request: str) -> Intent | None:
         r"\b(?:pe top|per top|ron/top|lei/top|unui top|un top|fiecare top|topul(?:ui)?|"
         r"unitar\w*|pe unitate|pret\w* (?:de |la )?vanzare)\b", main
     )
-    total = re.search(r"\b(?:total\w*|sum(?:a|e|ele)|valoarea achizitiei)\b", main)
+    total = re.search(r"\b(?:total\w*|sum(?:a|e|ele)|valoarea achizitiei|valoarea? atribuita)\b", main)
     catalog = re.search(r"\bcatalog\w*\b", main)
     quantity = re.search(r"\b(?:cantitat\w*|cate topuri|numar\w* (?:total )?de topuri)\b", main)
     calculation = re.search(r"\b(?:calcul\w*|ecuat\w*|inmult\w*)\b", main)

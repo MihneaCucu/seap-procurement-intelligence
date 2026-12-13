@@ -678,6 +678,8 @@ def _local_answer(cards: tuple[_Card, ...], request: Question) -> Answer:
         status, explanation = issue
     elif field:
         status, explanation, highlights = _field_answer(field, rows, facts)
+        if status == "ok" and field == "quantity" and request.invoice_mentioned:
+            explanation = "Fișa indică doar cantitatea oferită. Nu am o factură pentru a verifica numărul de topuri facturate."
     elif request.intent == "lookup" and not facts:
         status = "insufficient_evidence"
         explanation = "Fișele recuperate nu conțin valori cu dovezi suficiente."
