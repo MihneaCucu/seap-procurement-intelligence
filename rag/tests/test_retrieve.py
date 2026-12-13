@@ -1,6 +1,7 @@
 from copy import deepcopy
 import unittest
 
+from rag.answer import answer_question
 from rag.retrieve import load_cards, retrieve
 
 
@@ -73,6 +74,27 @@ class FilterTest(unittest.TestCase):
         self.assertEqual(ids("hârtie 80 g", filters={"grammage_gsm": 90}, records=self.cards[::3]), ["DA90"])
         with self.assertRaises(ValueError):
             retrieve("hârtie", {"gramaj": 80})
+
+
+class AnswerIntegrationTest(unittest.TestCase):
+    def answer(self, question):
+        return answer_question(question, [hit.record for hit in retrieve(question).hits])
+
+    def test_known_price_difference(self):
+        result = self.answer("Compară prețul pe top la DA40892403 și DA40953191")
+        self.assertEqual(result.status, "ok")
+        self.assertIn("0,25 RON/top", result.highlights[0].text)
+
+    def test_missing_unit_price_is_reported(self):
+        self.assertEqual(self.answer("Cât a costat un top în DA40737840?").status, "insufficient_evidence")
+
+    def test_no_results(self):
+        self.assertEqual(self.answer("cartuș toner").status, "no_match")
+
+    def test_unsupported_requests_reach_the_answer_layer(self):
+        for question in ("Cât a costat un top în euro?", "Care e prețul mediu pe top?"):
+            with self.subTest(question=question):
+                self.assertEqual(self.answer(question).status, "needs_clarification")
 
 
 if __name__ == "__main__":

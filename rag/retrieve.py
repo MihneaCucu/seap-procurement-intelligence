@@ -2,10 +2,12 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+import argparse
 import json
 from math import log
 from pathlib import Path
 import re
+import sys
 
 from .authorities import normalize
 from .question import EXCLUDED, REFERENCE, _product_spec
@@ -51,6 +53,7 @@ STOPWORDS = {_stem(word) for word in """
     inainte informatii insumeaza intre la lei luna mai mare maxim mic minim mult numar nu ori pe pentru peste
     platit pret preturi publicat putin raport ron rezumat sa sau scump se si spune sub suma sunt toate top
     topuri total totaluri toti trei trim trimestrul un unde unitar unitate valoare vanzare vreau
+    euro eur usd dolari tva medie mediu median procent furnizor numara institutie statistica bax coala cutie
 """.split()}
 
 
@@ -127,3 +130,23 @@ def retrieve(
         Hit(record["procurement_reference"], round(score, 4), tuple(record.get("evidence", ())), record)
         for score, record in scored[:limit]
     ), applied)
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Caută fișele A4 la care se referă o întrebare.")
+    parser.add_argument("question")
+    parser.add_argument("--cards", type=Path, help="Fișe în format JSONL. Implicit: fișele de test.")
+    parser.add_argument("--limit", type=int)
+    args = parser.parse_args()
+    try:
+        records = load_cards(args.cards) if args.cards else None
+        result = retrieve(args.question, records=records, limit=args.limit)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    hits = [{"id": hit.id, "score": hit.score, "evidence": hit.evidence} for hit in result.hits]
+    print(json.dumps({"filters": result.filters, "hits": hits}, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
