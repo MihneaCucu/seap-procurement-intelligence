@@ -14,8 +14,8 @@ from rag.answer import answer_question
 class ScopeTests(unittest.TestCase):
     def setUp(self):
         path = Path(__file__).parent
-        self.a, self.b = [json.loads(line) for line in (path / "a4_pilot.jsonl").read_text().splitlines()]
-        self.partial = json.loads((path / "a4_export_only.jsonl").read_text())
+        self.a, self.b = [json.loads(line) for line in (path / "a4_pilot.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.partial = json.loads((path / "a4_export_only.jsonl").read_text(encoding="utf-8"))
         self.cards = [self.a, self.b, self.partial]
         self.unexpected = Mock(side_effect=AssertionError("Model cannot resolve a missing field or scope"))
 
