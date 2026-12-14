@@ -131,14 +131,55 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(report["DA40953191"]["occurrences"][0]["role"], "different_total")
         self.assertEqual(len(report["DA40953191"]["conflicts"]), 1)
 
+    def build_new_da(self, export_changes=(), **sicap_changes):
+        """A DA outside the reviewed pilot, so only the arithmetic checks can raise a conflict."""
+        ids = {"procurement_reference": "DA1", "record_id": "r1"}
+        row = export_row(self.gorj, **ids, source_row_number=5, **dict(export_changes))
+        sicap = sicap_row(self.gorj, **ids, source_url="https://www.e-licitatie.ro/pub/direct-acquisition/view/1",
+                          **sicap_changes)
+        cards, report = build_corpus([row], {"r1"}, [sicap], URLS, PILOT)
+        return cards, report["DA1"]["conflicts"]
+
+    def test_new_da_with_consistent_values_has_no_conflict(self):
+        cards, conflicts = self.build_new_da()
+        self.assertEqual(conflicts, [])
+        self.assertEqual(cards[0]["evidence"][0]["excerpt"],
+                         "Sheet1, rândul 5, achiziția DA1. Exportul T3 2026 indică 305.00 RON.")
+
     def test_sicap_arithmetic_and_total_are_checked(self):
-        sicap = [self.sicap[0], sicap_row(self.gorj, sale_unit_price_ron=Decimal("12.00"))]
-        _, report = self.build(sicap=sicap)
-        self.assertEqual(len(report["DA40953191"]["conflicts"]), 1)  # 25 × 12.00 ≠ 305
-        sicap = [self.sicap[0], sicap_row(self.gorj, sale_unit_price_ron=Decimal("12.40"),
-                                          sale_total_ron=Decimal("310"))]
-        _, report = self.build(sicap=sicap)
-        self.assertEqual(len(report["DA40953191"]["conflicts"]), 1)  # 310 ≠ export 305
+        _, conflicts = self.build_new_da(sale_unit_price_ron=Decimal("12.00"))
+        self.assertEqual(len(conflicts), 1)  # 25 × 12.00 ≠ SICAP total 305
+        _, conflicts = self.build_new_da(sale_unit_price_ron=Decimal("12.40"), sale_total_ron=Decimal("310"))
+        self.assertEqual(len(conflicts), 1)  # SICAP total 310 ≠ export 305
+
+    def test_missing_sicap_total_compares_the_product_with_the_export(self):
+        # Review #3: with no SICAP total, 25 × 12.00 = 300 must still be compared with 305 in the export.
+        cards, conflicts = self.build_new_da(sale_unit_price_ron=Decimal("12.00"), sale_total_ron=None)
+        self.assertEqual(len(conflicts), 1)
+        self.assertIn("fără total SICAP", conflicts[0])
+        self.assertEqual(cards[0]["sale_unit_price"], "12.00")
+        _, conflicts = self.build_new_da(sale_total_ron=None)  # 25 × 12.20 = 305 agrees
+        self.assertEqual(conflicts, [])
+        _, conflicts = self.build_new_da(export_changes={"currency_source": "EUR"}, sale_total_ron=None)
+        self.assertEqual(len(conflicts), 1)  # RON prices cannot back an EUR total
+
+    def test_changed_value_under_a_reviewed_excerpt_is_a_conflict(self):
+        # Review #2: only the catalog price changes; arithmetic still holds, the reviewed excerpt does not.
+        sicap = [self.sicap[0], sicap_row(self.gorj, catalog_unit_price_ron=Decimal("12.90"))]
+        cards, report = self.build(sicap=sicap)
+        self.assertEqual(cards[1]["catalog_unit_price"], "12.90")
+        conflicts = report["DA40953191"]["conflicts"]
+        self.assertEqual(len(conflicts), 1)
+        self.assertIn("catalog_unit_price", conflicts[0])
+
+    def test_flagged_duplicate_with_a_different_total_is_a_conflict(self):
+        # Review #4: the duplicate flag must not hide a different amount.
+        duplicate = export_row(self.gorj, record_id="dup", source_row_number=206088,
+                               exact_duplicate_of=self.gorj["record_id"], amount_decimal=Decimal("310"))
+        _, report = self.build(rows=self.rows + [duplicate])
+        self.assertEqual([o["role"] for o in report["DA40953191"]["occurrences"]], ["different_total", "selected"])
+        self.assertEqual(len(report["DA40953191"]["conflicts"]), 1)
+        self.assertIn("marcat duplicat exact", report["DA40953191"]["conflicts"][0])
 
     def test_export_only_da_gets_a_total_only_card(self):
         cards, report = self.build(sicap=[self.sicap[0]])
@@ -166,6 +207,22 @@ class BuildTest(unittest.TestCase):
     def test_unknown_export_resource_is_an_error(self):
         with self.assertRaises(ValueError):
             build_corpus(self.rows, self.eligible, self.sicap, {}, PILOT)
+
+
+class CommandLineTest(unittest.TestCase):
+    def test_output_folder_must_differ_from_the_extract(self):
+        # Review #1: --out == --data would overwrite the extract's manifest.json.
+        with tempfile.TemporaryDirectory() as tmp:
+            extract = Path(tmp) / "extras"
+            extract.mkdir()
+            original = b'{"release": "test"}\n'
+            (extract / "manifest.json").write_bytes(original)
+            for out in (extract, extract / ".." / "extras"):
+                with self.subTest(out=str(out)), self.assertRaises(SystemExit) as stopped:
+                    main(["--data", str(extract), "--out", str(out)])
+                self.assertNotEqual(stopped.exception.code, 0)
+            self.assertEqual((extract / "manifest.json").read_bytes(), original)
+            self.assertEqual([p.name for p in extract.iterdir()], ["manifest.json"])
 
 
 DATA = os.environ.get("SEAP_CORPUS_DATA")

@@ -20,6 +20,8 @@ from pathlib import Path
 import re
 import sys
 
+from .provenance import mismatch
+
 
 SICAP_FILE = "sicap_a4_pilot.parquet"
 ELIGIBLE_FILE = "procurement_analysis_2007_2026_pilot.parquet"
@@ -114,15 +116,17 @@ def choose_row(ref: str, rows: Sequence[Mapping], eligible_ids: set[str],
 
     occurrences = []
     for row in sorted(rows, key=lambda r: r["source_row_number"]):
+        # Amount and currency first: a row flagged as an exact duplicate must still carry the same total.
         if chosen is not None and row["record_id"] == chosen["record_id"]:
             role = "selected"
-        elif chosen is not None and row["exact_duplicate_of"] == chosen["record_id"]:
-            role = "exact_duplicate"
         elif chosen is not None and (row["amount_decimal"], row["currency_source"]) != (
                 chosen["amount_decimal"], chosen["currency_source"]):
             role = "different_total"
-            conflicts.append(f"{ref}: rândul {row['source_row_number']} are alt total "
+            flagged = " deși e marcat duplicat exact" if row["exact_duplicate_of"] == chosen["record_id"] else ""
+            conflicts.append(f"{ref}: rândul {row['source_row_number']} are alt total{flagged} "
                              f"({decimal_text(row['amount_decimal'])} {row['currency_source']}).")
+        elif chosen is not None and row["exact_duplicate_of"] == chosen["record_id"]:
+            role = "exact_duplicate"
         else:
             role = "repetition"
         occurrences.append({
@@ -140,14 +144,21 @@ def choose_row(ref: str, rows: Sequence[Mapping], eligible_ids: set[str],
 
 
 def sicap_conflicts(ref: str, row: Mapping, sicap: Mapping) -> list[str]:
-    """Quantity x price must equal the SICAP total, which must equal the export total."""
+    """Quantity x price must equal the SICAP total, which must equal the export total.
+
+    When the SICAP total is missing, quantity x price is compared with the export total directly.
+    """
     found = []
     q, price, total = sicap["quantity_offered"], sicap["sale_unit_price_ron"], sicap["sale_total_ron"]
+    export = f"{decimal_text(row['amount_decimal'])} {row['currency_source']}"
     if None not in (q, price, total) and q * price != total:
         found.append(f"{ref}: SICAP {decimal_text(q)} × {decimal_text(price)} ≠ {decimal_text(total)}.")
-    if total is not None and (row["currency_source"] != "RON" or total != row["amount_decimal"]):
-        found.append(f"{ref}: totalul SICAP {decimal_text(total)} RON diferă de export "
-                     f"({decimal_text(row['amount_decimal'])} {row['currency_source']}).")
+    if total is not None:
+        if row["currency_source"] != "RON" or total != row["amount_decimal"]:
+            found.append(f"{ref}: totalul SICAP {decimal_text(total)} RON diferă de export ({export}).")
+    elif None not in (q, price) and (row["currency_source"] != "RON" or q * price != row["amount_decimal"]):
+        found.append(f"{ref}: SICAP {decimal_text(q)} × {decimal_text(price)} RON (fără total SICAP) "
+                     f"diferă de export ({export}).")
     return found
 
 
@@ -226,7 +237,12 @@ def build_corpus(all_rows: Iterable[Mapping], eligible_ids: set[str], sicap_rows
             url = export_urls.get(chosen["source_resource_id"])
             if url is None:
                 raise ValueError(f"{ref}: nu știu URL-ul resursei {chosen['source_resource_id']}.")
-            cards.append(make_card(chosen, sicap, url, reviewed))
+            card = make_card(chosen, sicap, url, reviewed)
+            # Same check the answer layer applies: a reviewed excerpt must still match the card's values.
+            for source in card["evidence"]:
+                if problem := mismatch(card, source):
+                    conflicts.append(f"{ref}: dovada {source['id']} nu se potrivește cu sursa revizuită ({problem}).")
+            cards.append(card)
         report[ref] = {
             "origin": "data",
             "card": chosen is not None,
@@ -330,6 +346,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--keep-cards", type=Path, action="append", default=[],
                         help="Fișe revizuite păstrate ca atare dacă DA-ul lipsește din date. Opțiune repetabilă.")
     args = parser.parse_args(argv)
+    if args.out.resolve() == args.data.resolve():
+        # Both folders hold a manifest.json; writing here would overwrite the extract's own manifest.
+        parser.error("--out trebuie să fie alt director decât --data.")
 
     inputs = load_inputs(args.data)
     reviewed = json.loads(REVIEWED_SOURCES.read_text(encoding="utf-8"))
