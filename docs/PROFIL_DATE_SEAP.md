@@ -83,6 +83,12 @@ La import păstrăm valorile ca text și coloanele specifice fiecărui export. �
 
 Exporturile legacy au fost mai puțin uniforme decât cele recente: separatoare `^`/`|`, câmpuri cu virgule și descrieri împărțite pe mai multe rânduri. La parsare, descrierile multiline au fost aplatizate; delimitatorii în plus din câteva câmpuri text au fost transformați în spații. Un export legacy a conținut byte-uri invalide pentru codepage-ul detectat, care au fost înlocuite la decodare. Aceste texte trebuie revizuite înaintea analizelor definitive.
 
+### Contractele publicate în T1 2018
+
+În acest CSV, importul inițial a păstrat spațiile de la începutul și sfârșitul câmpurilor. La o reimportare de control, eliminarea spațiilor a modificat 735 de câmpuri de text din 732 de rânduri. Sumele și identificatorii `record_id` au rămas identici. Amprenta `source_fingerprint` se calculează din toate câmpurile sursă și s-a schimbat pentru acele 732 de rânduri.
+
+Cititorul CSV păstrează acum aceste spații pentru contractele publicate în T1 2018. Am verificat toate cele 23 328 de rânduri importate. Pentru cele 23 327 de rânduri eligibile din tabelul de analiză, toate amprentele coincid cu cele din `dataset-v1`. Dacă un fișier Parquet local conține valori diferite, importul se oprește înainte de a-l suprascrie. Raportul de import indică licența fiecărei resurse conform pachetului din manifest.
+
 ### Anomalie de sursă: achiziții directe 2022 T2
 
 CSV-ul de achiziții directe T2 2022 conține **415 941** rânduri de achiziții directe, urmate de un al doilea antet de contracte și șase rânduri anexate. Importul direct se oprește la acel antet ca să nu amestece tipurile. Contractele T2 sunt importate separat din resursa lor oficială proprie. Fișierul brut păstrează segmentul anexat pentru inspecție.

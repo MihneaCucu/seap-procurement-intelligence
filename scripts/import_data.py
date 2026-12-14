@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import tempfile
-import csv
 from pathlib import Path
 
 import pandas as pd
-
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data" / "source_manifest.json"
 OUT = ROOT / "data" / "processed"
 
 
-def load_source(path: Path) -> pd.DataFrame:
+def load_source(path: Path, *, preserve_caret_fields: bool = False) -> pd.DataFrame:
     suffix = path.suffix.lower()
     if suffix == ".csv":
         with path.open("rb") as stream:
@@ -65,7 +64,7 @@ def load_source(path: Path) -> pd.DataFrame:
             frame.columns = [str(column).strip().strip("|") for column in frame.columns]
             for column in frame.columns:
                 frame[column] = frame[column].str.strip().str.strip("|")
-        elif "^" in first_line:
+        elif "^" in first_line and not preserve_caret_fields:
             expected_fields = first_line.count("^") + 1
             with tempfile.TemporaryFile(mode="w+t", encoding="utf-8", newline="") as normalized:
                 with path.open(encoding=encoding, errors="replace", newline="") as source:
@@ -212,6 +211,7 @@ def load_2024_direct_csv(path: Path) -> pd.DataFrame:
 
 def main() -> None:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    licenses = {p["package_id"]: p["license_title"] for p in manifest["datasets"]}
     audit = []
     outputs: dict[str, int] = {}
 
@@ -227,8 +227,28 @@ def main() -> None:
                 f"bytes; expected {expected_size}"
             )
 
+        # The v1 import retained field padding in this CSV. The multiline
+        # repair used for other caret exports strips spaces before hashing.
+        # The ordinary CSV reader reproduces the original field values.
+        preserve = (
+            (str(resource["year"]), resource["quarter"], resource["kind"])
+            == ("2018", "t1", "contracts")
+            and source_path.suffix.lower() == ".csv"
+        )
+        license_title = licenses[resource["package_id"]]
         if target.is_file():
             existing = pd.read_parquet(target)
+            if preserve:
+                expected = load_source(source_path, preserve_caret_fields=True)
+                cached = existing.drop(
+                    columns=["source_year", "source_quarter", "record_type", "source_resource_id", "source_file"],
+                    errors="ignore",
+                )
+                if not cached.equals(expected):
+                    raise ValueError(
+                        f"Cached {target} differs from the original CSV fields. "
+                        "Move the cached file aside and rerun the import."
+                    )
             source_fields = [column for column in existing.columns if column not in {
                 "source_year", "source_quarter", "record_type", "source_resource_id", "source_file", "source_sheet"
             }]
@@ -254,12 +274,13 @@ def main() -> None:
                         "source_bytes": source_path.stat().st_size,
                         "parquet_file": str(target.relative_to(ROOT)),
                         "parquet_bytes": target.stat().st_size,
+                        "dataset_license": license_title,
                     }
                 )
                 print(f"{resource['year']} {resource['quarter']} {resource['kind']}: {len(existing):,} rows (reused)", flush=True)
                 continue
 
-        frame = load_source(source_path)
+        frame = load_source(source_path, preserve_caret_fields=preserve)
         frame.insert(0, "source_year", int(resource["year"]))
         frame.insert(1, "source_quarter", resource["quarter"])
         frame.insert(2, "record_type", resource["kind"])
@@ -293,6 +314,7 @@ def main() -> None:
                 "source_bytes": source_path.stat().st_size,
                 "parquet_file": str(target.relative_to(ROOT)),
                 "parquet_bytes": target.stat().st_size,
+                "dataset_license": license_title,
             }
         )
         print(f"{resource['year']} {resource['quarter']} {resource['kind']}: {len(frame):,} rows -> {target}", flush=True)
@@ -300,6 +322,9 @@ def main() -> None:
     report = {
         "source": manifest["source"],
         "license": manifest["license"],
+        "licenses_by_dataset_year": {
+            str(p["year"]): p["license_title"] for p in manifest["datasets"]
+        },
         "record_totals": outputs,
         "tables": audit,
         "schema_notes": [

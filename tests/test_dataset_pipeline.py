@@ -7,8 +7,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import duckdb
+import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -22,11 +24,75 @@ def load(name, path):
     return module
 
 
+importer = load("dataset_import", "scripts/import_data.py")
 pipeline = load("dataset_pipeline", "scripts/build_dataset.py")
 bnr = load("bnr_download", "scripts/download_bnr.py")
 
 
 class DatasetRegressionTests(unittest.TestCase):
+    def test_import_preserves_v1_raw_fields_and_records_licenses(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "manifest.json"
+            out = root / "processed"
+            resources = []
+            for kind in ("contracts", "contracts_subsequent"):
+                source = root / f"{kind}.csv"
+                source.write_text("Name^Title^Value\n Example ^Copy paper  ^25\n", encoding="utf-8")
+                resources.append(
+                    {
+                        "path": source.name,
+                        "resource_id": kind,
+                        "package_id": "test",
+                        "year": "2018",
+                        "quarter": "t1",
+                        "kind": kind,
+                    }
+                )
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "source": "synthetic",
+                        "license": "varies",
+                        "datasets": [
+                            {
+                                "package_id": "test",
+                                "year": "2018",
+                                "license_title": "test license",
+                            }
+                        ],
+                        "resources": resources,
+                    }
+                )
+            )
+            with (
+                patch.multiple(importer, ROOT=root, OUT=out, MANIFEST=manifest),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                importer.main()
+                report = json.loads((out / "import_report.json").read_text())
+                self.assertEqual(report["licenses_by_dataset_year"], {"2018": "test license"})
+                for table in report["tables"]:
+                    self.assertEqual(table["dataset_license"], "test license")
+                cached, repaired = [root / t["parquet_file"] for t in report["tables"]]
+                self.assertEqual(
+                    pq.ParquetFile(cached).read()["Title"].to_pylist(), ["Copy paper  "]
+                )
+                self.assertEqual(
+                    pq.ParquetFile(repaired).read()["Title"].to_pylist(), ["Copy paper"]
+                )
+                importer.main()
+                self.assertEqual(json.loads((out / "import_report.json").read_text()), report)
+
+                # A pre-fix cache would silently change fingerprints during replay.
+                frame = pd.read_parquet(cached)
+                frame["Title"] = frame["Title"].str.strip()
+                frame.to_parquet(cached, index=False)
+                before = cached.read_bytes()
+                with self.assertRaisesRegex(ValueError, "Move the cached file aside"):
+                    importer.main()
+                self.assertEqual(cached.read_bytes(), before)
+
     def test_unpadded_source_date_and_unknown_locale(self):
         with duckdb.connect() as c:
             expr = pipeline.date_expr("value", {"value": "mdy"})

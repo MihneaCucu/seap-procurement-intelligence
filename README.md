@@ -37,6 +37,10 @@ python3 scripts/download_data.py
 python3 scripts/import_data.py
 ```
 
+A fresh import reads all 86 raw files. A repeat run can reuse existing Parquet files. The import report lists the license for each resource and dataset year. For an independent check, start in a clean data directory and retain the original downloads.
+
+The 2018 Q1 published-contract CSV needs its leading and trailing spaces preserved. Trimming them changed 732 row fingerprints in a test import. If the importer detects a conflicting cached copy, it stops without overwriting it. Move only that file outside the processed directory, rerun the import and rebuild into a fresh output directory. [The data profile](docs/PROFIL_DATE_SEAP.md#contractele-publicate-în-t1-2018) explains the check.
+
 ## Local layout
 
 - Raw exports: `data/raw/{year}/` and `data/raw/historical/`
