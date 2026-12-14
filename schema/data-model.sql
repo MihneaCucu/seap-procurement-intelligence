@@ -110,7 +110,7 @@ CREATE TABLE currency_conversions (
     converted_amount TEXT NOT NULL,
     base_rate_id TEXT REFERENCES bnr_exchange_rates(rate_id),
     target_rate_id TEXT REFERENCES bnr_exchange_rates(rate_id),
-    conversion_method TEXT NOT NULL DEFAULT 'bnr_date_or_previous_v1',
+    conversion_method TEXT NOT NULL DEFAULT 'bnr_date_or_previous_max7_v1',
     CHECK ((base_currency = 'RON' AND base_rate_id IS NULL)
         OR (base_currency <> 'RON' AND base_rate_id IS NOT NULL)),
     CHECK ((target_currency = 'RON' AND target_rate_id IS NULL)

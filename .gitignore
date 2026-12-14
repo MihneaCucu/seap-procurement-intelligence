@@ -1,6 +1,6 @@
 # Downloaded source data and generated analytical tables
-/data/raw/
-/data/processed/
+/data/raw
+/data/processed
 
 # Python environment and cache
 .venv/
@@ -20,3 +20,11 @@ __pycache__/
 *.sqlite-shm
 *.sqlite3-wal
 *.sqlite3-shm
+
+# Local analytical databases, spill files and data extracts
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp/
+*.parquet
+*.parquet.part*
+*.parquet.tmp

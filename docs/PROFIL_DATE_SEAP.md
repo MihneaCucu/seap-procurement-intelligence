@@ -2,12 +2,15 @@
 
 > Inventar și evaluare a datelor colectate din portalul oficial data.gov.ro. Rândurile descriu înregistrări parsate, nu achiziții unice și nici valoare financiară totală.
 
+> Profilul descrie fișierele de intrare pentru `dataset-v1`. Rezultatele transformării sunt în [raportul de calitate](dataset-status.md) și în [raportul de verificare](refinement-report.md).
+
 ## Rezumat
 
 - **Interval calendaristic:** 2007–2025 (19 ani). Acoperirea tipurilor diferă pe perioade.
 - **Origine:** 11 pachete oficiale data.gov.ro cu exporturi publice SEAP.
 - **Resurse brute descărcate:** 86 fișiere; **7,665,519,813 bytes** (7.666 GB zecimali, 7.14 GiB).
-- **Formate originale:** CSV: 45, XLS: 10, XLSX: 31.
+- **Formate declarate în catalog** · 45 CSV, 10 XLS și 31 XLSX.
+- **Formate identificate în fișiere** · 45 CSV, 22 XLS și 19 XLSX. Am verificat semnătura binară a registrelor Excel. Douăsprezece resurse declarate XLSX sunt fișiere XLS.
 - **Înregistrări parsate:** **20,412,240**: 16,224,190 achiziții directe, 4,082,601 contracte publicate și 105,449 contracte subsecvente.
 - **Tabele procesate:** 86 fișiere Parquet, **1,590,130,859 bytes** (1.590 GB zecimali, 1.48 GiB).
 - **Licențe:** variază după pachet/an; vezi tabelul de mai jos și manifestul.
@@ -76,7 +79,7 @@ Respectă licența fiecărui pachet și citează data.gov.ro/autoritatea publica
 
 Fișierele CSV/XLS/XLSX au fost descărcate și convertite în Parquet. Numele coloanelor originale sunt păstrate; fiecare tabel adaugă `source_year`, `source_quarter`, `record_type`, `source_resource_id`, `source_file` și `source_sheet`. Tipurile rămân separate în `direct`, `contracts` și `contracts_subsequent`.
 
-Aceasta este **extragere și parsare**, nu o schemă analitică armonizată. Valorile rămân text; nu sunt convertite semantic datele și sumele, nu sunt mapate variantele de antete la câmpuri canonice și nu s-a făcut deduplicare. Nu s-a validat complet CPV, CUI, moneda sau consistența între exporturi. Pentru trenduri și agregări financiare trebuie standardizate tipurile și regulile pe ani.
+La import păstrăm valorile ca text și coloanele specifice fiecărui export. În etapa următoare, `scripts/build_dataset.py` mapează antetele la o schemă comună, interpretează datele calendaristice și sumele și marchează repetările exacte. Verificările CPV, ONRC și BNR se aplică separat. Fișierele Parquet inițiale rămân disponibile pentru audit.
 
 Exporturile legacy au fost mai puțin uniforme decât cele recente: separatoare `^`/`|`, câmpuri cu virgule și descrieri împărțite pe mai multe rânduri. La parsare, descrierile multiline au fost aplatizate; delimitatorii în plus din câteva câmpuri text au fost transformați în spații. Un export legacy a conținut byte-uri invalide pentru codepage-ul detectat, care au fost înlocuite la decodare. Aceste texte trebuie revizuite înaintea analizelor definitive.
 
@@ -97,9 +100,9 @@ Ordinea recomandată: inspectăm schema și licența fiecărui pachet, descărc�
 
 ## Inventarul tuturor resurselor importate
 
-Dimensiunile brute sunt măsurate local după descărcare; cele Parquet sunt măsurate după import. `Tip export` corespunde coloanei `record_type`.
+Am măsurat dimensiunile fișierelor înainte și după import. Coloana `Format declarat` reproduce eticheta din catalog. Pentru alegerea cititorului Excel folosim extensia fișierului local, verificată față de formatul binar. Coloana `Tip export` corespunde câmpului `record_type` din import.
 
-| An | Perioadă | Tip export | Format | Rânduri | Coloane | Brute MB | Parquet MB | Sursă |
+| An | Perioadă | Tip export | Format declarat | Rânduri | Coloane | Brute MB | Parquet MB | Sursă |
 |---:|:---:|---|:---:|---:|---:|---:|---:|---|
 | 2024 | T1 | contracts | CSV | 21 433 | 27 | 9.62 | 0.32 | `datagov-raport-contracte-publicate-t-i-2024.csv` |
 | 2024 | T1 | direct | CSV | 574 373 | 13 | 139.95 | 22.80 | `datagov-raport-achizitii-directe-t-i-2024.csv` |
@@ -197,10 +200,10 @@ Dimensiunile brute sunt măsurate local după descărcare; cele Parquet sunt mă
 - Cod: `scripts/download_data.py`, `scripts/import_data.py`; instalare din `requirements.txt`.
 - Datele brute și procesate sunt ignorate de Git; repository-ul conține cod, manifest și documentație.
 
-## Pași următori
+## Verificări rămase
 
-1. Dicționar de antete canonice și standardizarea separată a achizițiilor directe, contractelor și subsecventelor.
-2. Conversie controlată pentru date, valori, monede, CUI și CPV; păstrarea câmpurilor originale și a provenienței.
-3. Profilarea duplicatelor, lipsurilor, codărilor și valorilor extreme pe fiecare an/sursă.
-4. Măsurarea suprapunerii între exporturile naționale și pachetele tematice/instituționale înainte de unire.
-5. Abia apoi agregări comparative și analize de furnizori, autorități, CPV și proceduri.
+1. Revizuirea identificatorilor ambigui și a perechilor candidate la deduplicare pe baza documentelor de origine.
+2. Verificarea descrierilor pentru care parsarea sau detectarea datelor personale poate fi incompletă.
+3. Măsurarea suprapunerii dintre exporturile naționale și pachetele tematice înainte de integrare.
+
+[Instrucțiunile de reproducere](../README.md#rebuild-dataset-v1-locally) descriu construcția locală și comparația cu versiunea privată.
