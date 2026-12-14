@@ -171,20 +171,22 @@ class BuildTest(unittest.TestCase):
 DATA = os.environ.get("SEAP_CORPUS_DATA")
 
 
-@unittest.skipUnless(DATA, "SEAP_CORPUS_DATA nu este setat (extrasul privat seap-build-corpus).")
+@unittest.skipUnless(DATA, "SEAP_CORPUS_DATA nu este setat (extrasul privat seap-build-corpus v2).")
 class PrivateExtractTest(unittest.TestCase):
-    def test_private_extract_rebuilds_the_fixtures(self):
+    def test_private_extract_rebuilds_all_three_fixtures_from_data(self):
         inputs = load_inputs(Path(DATA))
         cards, report = build_corpus(inputs["all_rows"], inputs["eligible_ids"], inputs["sicap_rows"],
-                                     inputs["export_urls"], PILOT, [PARTIAL])
+                                     inputs["export_urls"], PILOT)
         self.assertEqual(without_authority_id(cards), [PARTIAL, *PAIR])
-        self.assertTrue(all(c.get("authority_id") for c in cards[1:]))
+        self.assertTrue(all(c.get("authority_id") for c in cards))
+        self.assertEqual({r["origin"] for r in report.values()}, {"data"})
+        self.assertEqual([o["role"] for o in report["DA40737840"]["occurrences"]], ["selected"])
         self.assertEqual([o["role"] for o in report["DA40953191"]["occurrences"]], ["exact_duplicate", "selected"])
         self.assertFalse(any(r["conflicts"] for r in report.values()))
 
     def test_cli_writes_corpus_and_manifest_that_answer_the_demo(self):
         with tempfile.TemporaryDirectory() as tmp:
-            code = main(["--data", DATA, "--out", tmp, "--keep-cards", str(FIXTURES / "a4_export_only.jsonl")])
+            code = main(["--data", DATA, "--out", tmp])
             self.assertEqual(code, 0)
             cards = [json.loads(l) for l in (Path(tmp) / "corpus.jsonl").read_text(encoding="utf-8").splitlines()]
             manifest = json.loads((Path(tmp) / "manifest.json").read_text(encoding="utf-8"))
