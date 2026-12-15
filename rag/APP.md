@@ -25,15 +25,36 @@ Open http://localhost:8501. The three buttons above the question reproduce the d
 
 `rag/pipeline.py` has one function, `ask(question)`. It runs `retrieve` and then `answer_question` on the hits. The app and `rag/tests/test_pipeline.py` both call it, so the screen shows the same answer that the tests check.
 
-The optional local model (sidebar toggle) only reorders facts that have already been verified. If Ollama is not running, or the model returns an unknown fact ID, the status becomes `model_unavailable`, and the table and sources stay the same as without the model.
+## Optional local generation
+
+The default path runs entirely in Python. To try retrieval-augmented generation, start Ollama on the same computer with a locally installed Gemma model. Check the exact model name with `ollama list`. Turn on **Folosește modelul local (Ollama)** in the sidebar, select **Generare RAG**, set the model and port, then click **Comparație**. The app connects only to 127.0.0.1. Use a local model and keep Ollama cloud features disabled for an offline demo.
+
+These optional environment variables set the startup defaults. The example assumes that the named model is already installed on port 11434.
+
+```bash
+export SEAP_OLLAMA_MODEL='gemma4:e4b-it-q4_K_M'
+export SEAP_OLLAMA_PORT=11434
+SEAP_GENERATE=1 python -m streamlit run rag/app.py --server.address=127.0.0.1
+```
+
+1. The existing search retrieves the cards. Python checks the evidence and computes the result with Decimal.
+2. For a supported question, the local model receives the question and one structured, cited fact. It writes the lead sentence in Romanian. The prompt contains the values and relation without a prewritten answer.
+3. Python validates the complete sentence against a narrow Romanian grammar for the fact. It checks the ID, both references for comparisons, direction, value, units and price type. Source links come from the verified fact. Supporting calculations and the table stay available.
+4. **Răspuns generat local** marks accepted text. If generation times out, is unavailable or fails validation, the app displays the original verified response with an explanation. Turn off the toggle at any point to use the default path. **Ordonarea faptelor** preserves the older, selection-only mode.
+
+Generation covers two unequal sale prices per ream and single-record total, sale price, catalogue price and whole-ream quantity questions. Ties, aggregates and other formats keep the deterministic response. Missing evidence, empty retrieval and ambiguous requests bypass the model. The grammar can reject valid paraphrases. This pilot uses three cards, and its checks cannot establish whether the published data or the retrieval decision is correct.
+
+The JSON view keeps the original answer fields. When generation is enabled, `generation.status` records `generated`, `rejected`, `unavailable`, `unsupported` or `skipped`. Only accepted sentences carry text and citations. The Python API is `ask(question, generate=OllamaGenerator(...))` from `rag.pipeline` and `rag.generation`.
 
 ## Test
 
 ```bash
-python -m pytest rag/tests/test_pipeline.py
+python -m unittest discover -s rag/tests
+# Optional, with the local Ollama server and environment variables above
+SEAP_TEST_OLLAMA=1 python -m unittest rag.tests.test_generation.LiveGenerationTest
 ```
 
-These tests cover the three cases above, a failing model and a model that cites an unknown source. They also start the app headless and check what it renders.
+The offline tests cover the existing pipeline, invalid model responses, source mapping, fallback and switching modes in Streamlit. The opt-in test requires a generated and validated answer to the comparison. A fallback fails that test. The benchmark in [EVALUATION.md](EVALUATION.md) measures the original pipeline separately.
 
 ## Known problems found while building the screen
 
