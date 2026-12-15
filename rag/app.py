@@ -103,6 +103,12 @@ def show_answer(result: Result) -> None:
         st.subheader("Răspuns generat local")
         st.markdown(generation.text)
         st.caption("Surse pentru răspuns · " + " · ".join(generation.evidence_ids))
+        if generation.explanation:
+            highlights = tuple(fact for fact in highlights if fact.id != "comparison.quantity")
+            st.markdown(generation.explanation)
+            st.caption("Surse pentru explicație · " + " · ".join(generation.explanation_sources))
+        elif generation.explanation_expected:
+            st.caption("Pentru diferența dintre totaluri se afișează calculele verificate în Python.")
         # Keep the original fact visible when it also gives a requested conversion to bani.
         highlights = tuple(fact for fact in highlights
                            if fact.id != generation.fact_id or "ban" in fact.text)
@@ -205,7 +211,7 @@ def main() -> None:
 
     with st.form("ask"):
         question = st.text_input("Întrebare", key="question",
-                                 placeholder="De exemplu: Care a avut prețul mai mic pe top?")
+                                 placeholder="Unde a fost mai ieftin pe top, la Târgoviște sau în Gorj?")
         submitted = st.form_submit_button("Întreabă", type="primary")
 
     if question.strip() or submitted:

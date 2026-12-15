@@ -157,4 +157,6 @@ class LiveGenerationTest(unittest.TestCase):
         self.assertEqual(result.generation.status, "generated")
         self.assertIn("0,25 RON/top", result.generation.text)
         self.assertEqual(result.generation.evidence_ids, result.answer.highlights[0].evidence_ids)
-        print(result.generation.text)
+        self.assertIn("80 de ori mai mare", result.generation.explanation)
+        self.assertEqual(set(result.generation.explanation_sources), {item.id for item in result.answer.evidence})
+        print(result.generation.text, result.generation.explanation)
