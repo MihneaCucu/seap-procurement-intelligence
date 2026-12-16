@@ -1,5 +1,7 @@
 # SEAP Procurement Intelligence
 
+**[Project datasheet (PDF, Romanian)](./SEAP%20Procurement%20Intelligence%20-%20Datasheet%20-%20FINAL.pdf)**
+
 A Romania-focused data pipeline for collecting and preparing public procurement exports published through Romania's official open data portal, [data.gov.ro](https://data.gov.ro/).
 
 ## Team dataset
