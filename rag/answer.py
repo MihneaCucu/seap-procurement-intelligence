@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from decimal import Context, Decimal, localcontext
+from decimal import Context, Decimal, ROUND_HALF_UP, localcontext
 import re
 from typing import Literal
 
@@ -285,6 +285,25 @@ def _quantity_sum(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
     return "ok", "Am însumat cantitățile din fișele selectate.", [fact]
 
 
+def _weighted_price(cards: tuple[_Card, ...], request: Question) -> tuple[Status, str, list[Fact]]:
+    """Only average comparable, fully reconciled purchases in an explicit group."""
+    if len(cards) < 2 or not (request.references or request.authorities or request.all_records):
+        return "needs_clarification", "Indică cel puțin două achiziții pentru media ponderată.", []
+    status, reason, _ = _quantity_sum(cards)
+    if status != "ok":
+        return status, reason, []
+    if any(_total_breakdown(card) is None for card in cards):
+        return "insufficient_evidence", "Nu pot verifica totalul, prețul și cantitatea pentru fiecare fișă.", []
+    value = sum(card.row.amount_total for card in cards)
+    quantity = sum(card.row.quantity for card in cards)
+    average = (value / quantity).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    sources = tuple(dict.fromkeys(source for card in cards for source in card.sources_for(
+        "quantity", "amount_total", *PRICE_FIELDS, *PAPER_FIELDS)))
+    fact = Fact("comparison.weighted_price",
+                f"{_format(value)} RON / {_format(quantity)} topuri ≈ {_format(average)} RON/top.", sources)
+    return "ok", "Am ponderat prețurile de vânzare cu cantitățile și am rotunjit la ban.", [fact]
+
+
 def _spend_sum(cards: tuple[_Card, ...]) -> tuple[Status, str, list[Fact]]:
     if len(cards) < 2:
         return "needs_clarification", "Alege cel puțin două achiziții pentru însumare.", []
@@ -372,8 +391,8 @@ def _comparison(cards: tuple[_Card, ...], request: Question) -> tuple[Status, st
         return "needs_clarification", "Precizează două achiziții pentru diferența de preț pe top.", []
     if request.explain_totals and len(rows) != 2:
         return "needs_clarification", "Alege două achiziții pentru a explica diferența dintre totaluri.", []
-    if request.explain_totals and any(row.quantity is None or row.amount_total is None for row in rows):
-        return "insufficient_evidence", "Pentru a explica totalurile lipsesc cantități sau valori totale.", []
+    if request.explain_totals and any(_total_breakdown(card) is None for card in cards):
+        return "insufficient_evidence", "Nu pot verifica ambele totaluri din cantitățile și prețurile afișate.", []
     message = _price_message(rows, request.highest, request.show_bani)
     source_ids = tuple(dict.fromkeys(
         source_id for card in cards for source_id in card.sources_for(*PRICE_FIELDS, *PAPER_FIELDS)
@@ -448,6 +467,9 @@ def _select_records(
     records: Sequence[Mapping], request: Question, selected_references: Sequence[str] | None,
 ) -> list[Mapping] | Answer:
     """Apply explicit DA constraints, then buyer identity, before checking the dates."""
+    if request.paper_spec[0] and request.paper_spec[0] != "A4":
+        return Answer("needs_clarification", f"Pilotul acoperă doar formatul A4. Nu pot confirma date "
+                      f"conforme specificațiilor cerute pentru {request.paper_spec[0]}.")
     if selected_references is not None:
         selected = set(selected_references)
         records = [r for r in records if r["procurement_reference"] in selected]
@@ -607,7 +629,10 @@ def _specification_issue(cards: tuple[_Card, ...], request: Question) -> tuple[S
     if any(value is not None for value in request.paper_spec) and any(
         card.paper_spec is None for card in cards
     ):
-        return "insufficient_evidence", "Specificațiile cerute nu sunt confirmate în toate fișele recuperate."
+        size, weight, pack = request.paper_spec
+        spec = ", ".join(item for item in (size, f"{weight} g/m²" if weight else None,
+                                            f"{pack} coli/top" if pack else None) if item)
+        return "insufficient_evidence", f"Specificațiile cerute ({spec}) nu sunt confirmate în toate fișele recuperate."
     if any(
         expected is not None and actual != expected
         for card in cards if card.paper_spec is not None
@@ -640,6 +665,8 @@ def _field_answer(
 
 
 def _calculate(cards: tuple[_Card, ...], request: Question) -> tuple[Status, str, list[Fact]]:
+    if request.intent == "weighted_price":
+        return _weighted_price(cards, request)
     if request.intent == "spend_sum":
         return _spend_sum(cards)
     if request.intent == "compare_total":

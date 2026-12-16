@@ -6,6 +6,7 @@ Run from the repository root:  streamlit run rag/app.py
 from dataclasses import asdict
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -15,6 +16,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from rag.answer import Answer, Evidence, Fact, PriceRow  # noqa: E402
+from rag.generation import OllamaGenerator  # noqa: E402
 from rag.ollama_selector import DEFAULT_MODEL, OllamaFactSelector  # noqa: E402
 from rag.pipeline import Result, ask  # noqa: E402
 from rag.retrieve import load_cards  # noqa: E402
@@ -28,7 +30,7 @@ STATUS = {
     "model_unavailable": ("warning", "Modelul nu a răspuns · se afișează rezultatele verificate local"),
 }
 EXAMPLES = {
-    "Comparație": "Care a avut prețul mai mic pe top între DA40892403 și DA40953191?",
+    "Comparație": "Unde a fost mai ieftin pe top, la Târgoviște sau în Gorj?",
     "Informație lipsă": "Cât a costat DA40737840 pe top?",
     "Fără rezultate": "Cât au costat tonerele la Brașov?",
 }
@@ -95,9 +97,33 @@ def show_answer(result: Result) -> None:
     kind, label = STATUS.get(answer.status, ("error", answer.status))
     getattr(st, kind)(f"**{label}** · {answer.explanation}")
 
-    if answer.highlights:
-        st.subheader("Pe scurt")
-        st.markdown("\n".join(f"- {cited(fact)}" for fact in answer.highlights))
+    highlights = answer.highlights
+    generation = result.generation
+    if generation and generation.status == "generated":
+        st.subheader("Răspuns generat local")
+        st.markdown(generation.text)
+        st.caption("Surse pentru răspuns · " + " · ".join(generation.evidence_ids))
+        if generation.explanation:
+            highlights = tuple(fact for fact in highlights if fact.id != "comparison.quantity")
+            st.markdown(generation.explanation)
+            st.caption("Surse pentru explicație · " + " · ".join(generation.explanation_sources))
+        elif generation.explanation_expected:
+            st.caption("Pentru diferența dintre totaluri se afișează calculele verificate în Python.")
+        # Keep the original fact visible when it also gives a requested conversion to bani.
+        highlights = tuple(fact for fact in highlights
+                           if fact.id != generation.fact_id or "ban" in fact.text)
+    elif generation:
+        reason = {
+            "skipped": "Întrebarea nu are un răspuns complet verificat. Modelul nu a fost apelat.",
+            "unsupported": "Pentru acest tip de întrebare se folosește direct calculul local.",
+            "rejected": "Textul modelului nu a trecut verificarea. Se afișează răspunsul calculat local.",
+            "unavailable": "Modelul nu a răspuns. Se afișează răspunsul calculat local.",
+        }
+        st.caption(reason[generation.status])
+
+    if highlights:
+        st.subheader("Calcule și detalii" if generation and generation.text else "Pe scurt")
+        st.markdown("\n".join(f"- {cited(fact)}" for fact in highlights))
 
     if answer.rows:
         st.subheader("Tabel de comparație")
@@ -125,7 +151,10 @@ def show_answer(result: Result) -> None:
             st.markdown("Nicio fișă găsită.")
 
     with st.expander("Răspunsul complet (JSON)"):
-        st.code(json.dumps(asdict(answer), default=to_json, ensure_ascii=False, indent=2), language="json")
+        payload = asdict(answer)
+        if generation:
+            payload["generation"] = asdict(generation)
+        st.code(json.dumps(payload, default=to_json, ensure_ascii=False, indent=2), language="json")
 
 
 @st.cache_data
@@ -137,19 +166,36 @@ def use_example(question: str) -> None:
     st.session_state.question = question
 
 
+def ollama_port() -> int:
+    try:
+        port = int(os.getenv("SEAP_OLLAMA_PORT", "11434"))
+    except ValueError:
+        port = 0
+    if 1024 <= port <= 65535:
+        return port
+    st.warning("Port Ollama invalid. Se folosește portul implicit 11434.")
+    return 11434
+
+
 def main() -> None:
     st.set_page_config(page_title="SEAP · Asistent A4", page_icon="📄", layout="wide")
     records = cards()
 
     with st.sidebar:
         st.header("Setări")
-        use_model = st.toggle("Folosește modelul local (Ollama)", value=False,
-                              help="Modelul doar ordonează faptele deja verificate. Fără el, răspunsul e calculat local.")
-        selector = None
+        use_model = st.toggle("Folosește modelul local (Ollama)", value=os.getenv("SEAP_GENERATE") == "1",
+                              help="Dezactivează pentru a folosi numai răspunsul calculat în Python.")
+        selector = generator = None
         if use_model:
-            model = st.text_input("Model", value=DEFAULT_MODEL)
-            port = st.number_input("Port Ollama", min_value=1024, max_value=65535, value=11434)
-            selector = OllamaFactSelector(model=model, port=int(port))
+            mode = st.radio("Rolul modelului", ["Generare RAG", "Ordonarea faptelor"])
+            model = st.text_input("Model", value=os.getenv("SEAP_OLLAMA_MODEL", DEFAULT_MODEL))
+            port = st.number_input("Port Ollama", min_value=1024, max_value=65535,
+                                   value=ollama_port())
+            if mode == "Generare RAG":
+                generator = OllamaGenerator(model=model, port=int(port))
+                st.caption("Modelul formulează răspunsul din datele găsite. Python verifică cifrele și sursele.")
+            else:
+                selector = OllamaFactSelector(model=model, port=int(port))
         st.divider()
         st.subheader(f"Fișe disponibile ({len(records)})")
         for record in records:
@@ -165,12 +211,13 @@ def main() -> None:
 
     with st.form("ask"):
         question = st.text_input("Întrebare", key="question",
-                                 placeholder="De exemplu: Care a avut prețul mai mic pe top?")
+                                 placeholder="De exemplu: Cât costă un top la Târgoviște?")
         submitted = st.form_submit_button("Întreabă", type="primary")
 
     if question.strip() or submitted:
         try:
-            result = ask(question, records=records, select_facts=selector)
+            with st.spinner("Se verifică sursele și se pregătește răspunsul…"):
+                result = ask(question, records=records, select_facts=selector, generate=generator)
         except ValueError as error:
             st.error(f"Întrebarea nu a putut fi procesată: {error}")
             return

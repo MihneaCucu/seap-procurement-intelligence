@@ -13,7 +13,7 @@ from .period import AwardPeriod, award_period
 
 Intent = Literal[
     "auto", "lookup", "unit_price", "catalog_price", "total", "explain_total", "quantity",
-    "compare", "quantity_ratio", "quantity_difference", "quantity_sum", "compare_total", "spend_sum",
+    "compare", "quantity_ratio", "quantity_difference", "quantity_sum", "compare_total", "spend_sum", "weighted_price",
 ]
 INTENTS = get_args(Intent)
 
@@ -194,7 +194,7 @@ def _references(words: str) -> tuple[str, ...]:
 
 def _product_spec(request: str) -> tuple[str | None, int | None, int | None]:
     if re.search(r"\b(?:eur|euro|usd|dolari|gbp|lire sterline)\b|[€$£]", request):
-        raise ValueError("Pilotul compară valori în RON. Dorești sumele publicate în lei?")
+        raise ValueError("Moneda din pilot este RON. Nu avem un curs de schimb documentat. Dorești valorile în lei?")
     if re.search(r"(?:\b(?:pe|per|o|un|unui)\s+|/\s*)(?:coala|foaie|bax|cutie|kg|palet)\b", request):
         raise ValueError("Unitatea de preț din pilot este topul. Dorești prețul pe top?")
     if QUANTITY_CONDITION.search(request):
@@ -242,6 +242,10 @@ def _sum_intent(main: str) -> Intent | None:
 
 
 def _auto_intent(main: str, request: str, money: MoneyFilter | None) -> Intent | None:
+    if _WEIGHTED.search(main):
+        if money or re.search(r"\b(?:catalog\w*|diferent\w*|compar\w*|total\w*|fiecare)\b", main):
+            return None
+        return "weighted_price"
     if SUM_VERB.search(main):
         return _sum_intent(main)
     # A price condition can consume 'pe top'. Restore its basis only
@@ -286,13 +290,16 @@ def _resolve_intent(query: Question, request: str, main: str, buyers: tuple[str,
         intent = "spend_sum"
     return replace(
         query, intent=intent, authorities=authorities,
-        highest=bool(HIGH.search(main)),
+        highest=bool(HIGH.search(main)) and not (
+            intent == "compare" and re.search(r"\btotal\w*\b", main) and "pe top" not in main
+        ),
         rank_buyers=intent == "compare_total" and bool(re.search(
             r"\b(?:cine|instituti\w*|autoritat\w*|cumparator\w*)\b", main
         )),
         pairwise_difference=bool(GAP.search(main)),
         show_bani=bool(re.search(r"\b(?:in|cati) bani\b", main)),
-        explain_totals=bool(re.search(r"\b(?:explic\w*|de ce)\b.*\btotal\w*", request)),
+        explain_totals=bool(re.search(r"\b(?:explic\w*|de ce)\b", request)
+                            and re.search(r"\btotal\w*", request)),
     )
 
 
@@ -337,6 +344,12 @@ def interpret(question: str, intent: Intent, *, records: Sequence[Mapping] = ())
     return resolved
 
 
+_WEIGHTED = re.compile(
+    r"\b(?:pret\w* mediu ponderat(?: pe top| unitar)|pret\w* pe top mediu ponderat|"
+    r"media ponderata a preturilor(?: de vanzare)? pe top)\b"
+)
+
+
 def _unsupported_operation(main: str, request: str) -> str | None:
     """A detected filter cannot stand in for the statistic or grouping requested."""
     # Check the whole request, including conditions. The published total is
@@ -352,8 +365,11 @@ def _unsupported_operation(main: str, request: str) -> str | None:
     # clause. Inspect them before discarding context for metric selection.
     if COUNT_REQUEST.search(request):
         return "Pot afișa valorile pe achiziție, dar nu pot număra înregistrări sau cumpărători."
+    statistic = _WEIGHTED.sub("", request, count=1) if _WEIGHTED.search(main) else request
     if re.search(r"\b(?:medi[uaei]|mediile|median\w*|procent\w*|percentil\w*|quartil\w*|"
-                 r"cuartil\w*|deviati\w*|abaterea standard|dispersi\w*)\b|%", request):
+                 r"cuartil\w*|deviati\w*|abaterea standard|dispersi\w*)\b|%", statistic):
+        if re.search(r"\bpret\w* mediu pe top\b", main):
+            return "Pentru o medie pe cantități, cere prețul mediu ponderat pe top și indică referințele DA."
         return "Această statistică nu este disponibilă. Poți cere valori individuale sau o sumă."
     if re.search(r"\b(?:furnizor\w*|cpv|grup(?:am|eaza|ati|and|are\w*)|(?:pe|per|dupa|fiecare|fiecarei|fiecarui) "
                  r"(?:instituti\w*|autoritat\w*|cumparator\w*|an|ani|luna|luni|trimestr\w*))\b", request):
@@ -387,6 +403,16 @@ def _infer_intent(main: str, request: str) -> Intent | None:
         return "explain_total"
     if re.search(r"\b(?:de cate ori|raportul|raport)\b.*\b(?:topuri\w*|cantitat\w*)\b", request):
         return "quantity_ratio"
+    if total and not (catalog or quantity or unit) and re.search(r"\b(?:de ce|explic\w*)\b", main):
+        if not (HIGH.search(main) or LOW.search(main)) and not re.search(
+            r"\b(?:totaluri\w*|difera|diferent\w*|diferit\w*)\b", main
+        ):
+            return "explain_total"
+        return "compare"
+    if (re.search(r"\b(?:au costat|au cheltuit|au platit|costa)\b", main)
+            and re.search(r"\b(?:impreuna|la un loc|cumulat)\b", main)
+            and not (catalog or quantity or unit or HIGH.search(main) or LOW.search(main) or GAP.search(main))):
+        return "total"
     if quantity and (HIGH.search(main) or LOW.search(main)):
         return None
     if quantity and not (catalog or unit):

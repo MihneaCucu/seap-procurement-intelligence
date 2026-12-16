@@ -97,7 +97,7 @@ SUBJECT = re.compile(
     r"(?:raportat|inregistrat|publicat|cumparat|platit|achizitionat)\w* de(?: catre|(?! catre\b))) "
     r"(?!(?:BUYER|da\d*|spital\w*|dgaspc|instituti\w*|autoritat\w*|achiziti\w*|fis\w*|"
     r"(?:cel|cea|cei|cele)|mai|fiecare|toate|ambele|un|o|impreuna|in|din|cu|la|pe|pentru|"
-    r"sub|peste|fost|cumparat|achizitionat|platit|comandat|cheltuit|raportat|inregistrat|"
+    r"sub|peste|fost|costat|cumparat|achizitionat|platit|comandat|cheltuit|raportat|inregistrat|"
     r"pret\w*|cantitat\w*|valo\w*|total\w*|sum\w*|numar\w*|topuri\w*)\b)[a-z]+\b"
 )
 
@@ -111,7 +111,8 @@ def _unknown_buyer(text: str) -> bool:
     for match in re.finditer(r"\bBUYER\b", text):
         rest = text[match.end():].lstrip()
         if re.match(r"[\w-]", rest) and not re.match(
-            r"(?:a|au|are|in|pe|pentru|cu|si|sau|din|la|fata|da\d*|ce|cat\w*|care|unde|"
+            r"(?:a|au|are|este|e|mai (?:mare|mic|scump|ieftin)\w*|in|pe|pentru|cu|si|sau|din|la|"
+            r"fata|da\d*|ce|cat\w*|care|unde|"
             r"pret\w*|total\w*|valo\w*|sum\w*|cantitat\w*|sub|peste|fara|[tq]\d|20\d\d)\b", rest
         ):
             return True
@@ -195,7 +196,7 @@ def mentioned_authorities(text: str) -> tuple[str, ...] | None:
     if re.search(r"\b(?:pentru|la(?! (?:ce|cat) (?:pret|sum|valoar|cantitat|total)\w*\b)) "
                  r"(?!loc_pilot\b|si\b|sau\b|da\b|da\d|spital\w*\b|dgaspc\b|achiziti\w*\b|"
                  r"fis\w*\b|toate\b|ambele\b|cele\b|cei (?=\d)|intreaga achizitie\b|anul\b|trim\w*\b|(?:[tq]\s*)?\d|"
-                 r"hartie\b|a4\b|un\b|o\b|fiecare\b|total\w*\b|pret\w*\b|cantitat\w*\b)"
+                 r"harti(?:e|a)\b|a4\b|un\b|o\b|fiecare\b|total\w*\b|pret\w*\b|cantitat\w*\b)"
                  r"[a-z]+\b", remaining):
         return None
     if re.search(r"\bloc_pilot,\s*(?!loc_pilot\b|da\d|spital\w*\b|dgaspc\b)[a-z]+[?.!]*$", remaining):
