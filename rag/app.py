@@ -30,7 +30,7 @@ STATUS = {
     "model_unavailable": ("warning", "Modelul nu a răspuns · se afișează rezultatele verificate local"),
 }
 EXAMPLES = {
-    "Comparație": "Care a avut prețul mai mic pe top între DA40892403 și DA40953191?",
+    "Comparație": "Unde a fost mai ieftin pe top, la Târgoviște sau în Gorj?",
     "Informație lipsă": "Cât a costat DA40737840 pe top?",
     "Fără rezultate": "Cât au costat tonerele la Brașov?",
 }
@@ -211,7 +211,7 @@ def main() -> None:
 
     with st.form("ask"):
         question = st.text_input("Întrebare", key="question",
-                                 placeholder="Unde a fost mai ieftin pe top, la Târgoviște sau în Gorj?")
+                                 placeholder="De exemplu: Cât costă un top la Târgoviște?")
         submitted = st.form_submit_button("Întreabă", type="primary")
 
     if question.strip() or submitted:

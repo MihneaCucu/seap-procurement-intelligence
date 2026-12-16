@@ -17,7 +17,7 @@ Open http://localhost:8501. The three buttons above the question reproduce the d
 
 | Button | Question | Expected status |
 | --- | --- | --- |
-| Comparație | Care a avut prețul mai mic pe top între DA40892403 și DA40953191? | `ok`: 11,95 vs 12,20 RON/top, a difference of 0,25 RON/top, with four sources |
+| Comparație | Unde a fost mai ieftin pe top, la Târgoviște sau în Gorj? | `ok`: 11,95 vs 12,20 RON/top, a difference of 0,25 RON/top, with four sources |
 | Informație lipsă | Cât a costat DA40737840 pe top? | `insufficient_evidence`: the total of 800,50 RON is shown, and quantity and unit price are marked `lipsă` |
 | Fără rezultate | Cât au costat tonerele la Brașov? | `no_match`: no cards are found |
 
