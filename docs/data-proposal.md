@@ -2,13 +2,13 @@
 
 ## 1. De ce acest dataset?
 
-Construim un dataset derivat din exporturile oficiale SEAP publicate pe data.gov.ro, care reunește date despre achiziții publice din mai mulți ani și propune o schemă comună. Sursele existente oferă informațiile de bază, dar sunt publicate în fișiere separate, cu structuri, denumiri de coloane și formate diferite. Datasetul nostru urmărește să faciliteze căutarea, compararea și analiza lor în timp, păstrând proveniența fiecărei înregistrări. Ar putea fi folosit de jurnaliști, organizații civice, cercetători și firme care urmăresc piața, pentru a explora achizițiile după autoritate, obiect/CPV, tip și valoare.
+Echipa a reunit exporturile SEAP într-o schemă comună pentru a compara achiziții din ani diferiți și a urmări fiecare valoare până la sursă. Denumirile coloanelor, formatele datelor și semnificația unor câmpuri diferă între exporturi. Modelul păstrează proveniența și permite analiza după autoritate, tipul achiziției, categorie CPV și valoare.
 
-Importul curent conține **20.412.240 de rânduri din 86 de resurse**: 16.224.190 achiziții directe, 4.082.601 contracte publicate și 105.449 contracte subsecvente. Nu am deduplicat, deci numărul rândurilor nu trebuie interpretat ca număr de achiziții economice unice. Fișierele au fost parsate în Parquet, dar câmpurile și valorile nu sunt încă armonizate: coloanele diferă în funcție de an și tip, iar valorile importate sunt păstrate ca text.
+Cele **86 de resurse** din `dataset-v1` conțin **20.412.240 de rânduri**. Dintre acestea, 16.224.190 descriu achiziții directe, 4.082.601 contracte publicate și 105.449 contracte subsecvente. După aplicarea regulilor de calitate, 19.848.616 de rânduri rămân eligibile pentru analiza valorilor. Aceeași achiziție economică poate apărea în mai multe publicări. [Raportul de calitate](dataset-status.md) explică selecția.
 
 ## 2. Surse și acoperire
 
-Prima versiune folosește exclusiv portalul oficial [data.gov.ro](https://data.gov.ro/), prin 11 pachete, inclusiv [Achiziții publice 2025](https://data.gov.ro/dataset/achizitii-publice-2025), [2023](https://data.gov.ro/dataset/achizitii-publice-2023), [2016](https://data.gov.ro/dataset/achizitii-publice-2016) și [contracte istorice 2007–2015](https://data.gov.ro/dataset/achizitii-publice-2007-2016-contracte6). Resursele însumează aproximativ **7,67 GB în formatele publicate** și **1,59 GB în Parquet-ul rezultat**. Licențele declarate în portal sunt **CC BY 4.0** pentru pachetele 2021–2025 și **OGL-ROU-1.0** pentru pachetele mai vechi. Lista resurselor, URL-urile și licențele folosite sunt consemnate în [manifestul surselor](../data/source_manifest.json).
+Datele de achiziții provin din portalul oficial [data.gov.ro](https://data.gov.ro/), prin 11 pachete, inclusiv [Achiziții publice 2025](https://data.gov.ro/dataset/achizitii-publice-2025), [2023](https://data.gov.ro/dataset/achizitii-publice-2023), [2016](https://data.gov.ro/dataset/achizitii-publice-2016) și [contracte istorice 2007–2015](https://data.gov.ro/dataset/achizitii-publice-2007-2016-contracte6). Resursele însumează aproximativ **7,67 GB în formatele publicate** și **1,59 GB în Parquet-urile importului inițial**. Licențele declarate în portal sunt **CC BY 4.0** pentru pachetele 2021–2025 și **OGL-ROU-1.0** pentru pachetele mai vechi. Lista resurselor, URL-urile și licențele folosite sunt consemnate în [manifestul surselor](../data/source_manifest.json).
 
 | Perioadă | Date importate | Granularitatea exporturilor |
 |---|---|---|
@@ -19,17 +19,17 @@ Prima versiune folosește exclusiv portalul oficial [data.gov.ro](https://data.g
 | 2018 | Contracte trimestriale; contracte subsecvente pentru T1 | trimestre, acoperire incompletă la subsecvente |
 | 2019–2025 | Contracte publicate și achiziții directe | trimestre |
 
-În continuarea proiectului vom căuta și integra, pe cât posibil, surse românești suplimentare: exporturi din e-licitatie.ro, date OpenTender relevante pentru România, nomenclatorul CPV și cursurile BNR. Le vom evalua și documenta separat înainte de includere. Vom urmări să completăm câmpurile pentru județ, numărul de oferte și valorile în EUR, precum și să verificăm forma juridică a furnizorilor. Aceste informații nu sunt uniforme în importul actual și vor fi completate numai după identificarea și validarea surselor sau a regulilor potrivite.
+Arhivele XML ale BNR furnizează cursurile de schimb. Nomenclatoarele CPV și registrul ONRC din 19 octombrie 2026 susțin [verificările suplimentare](refinement-report.md). Aceste repere externe nu extind perioada achizițiilor din `dataset-v1`. Extinderea cu achiziții din 2026 este separată.
 
 ## 3. Date cu caracter personal
 
-Exporturile pot conține date personale: nume și identificatori ai unor furnizori persoane fizice sau PFA, adrese și informații de contact, precum și date introduse în descrieri libere. Nu am identificat încă toate persoanele fizice și nu am verificat integral textele.
+Câmpurile libere pot include nume, date de contact, adrese și identificatori ai persoanelor fizice. Regulile automate semnalează tipare de risc, dar pot omite persoane sau pot marca texte fără date personale.
 
-Înainte de publicarea datelor prelucrate, vom verifica tipul furnizorilor și vom elimina numele și identificatorii celor detectați ca persoane fizice sau PFA; când nu putem stabili tipul furnizorului, vom omite câmpurile care îl pot identifica. Vom elimina adresele și datele de contact personale, vom verifica descrierile și vom redacta informațiile personale găsite sau vom exclude înregistrările care nu pot fi curățate în siguranță. Eșantionul actual nu conține numele sau CUI-urile furnizorilor și nici CUI-urile autorităților. Am revizuit vizual câmpurile text din cele 32 de rânduri și nu am identificat date de contact sau identificatori ai persoanelor fizice.
+Vederile folosite de echipă ascund textul marcat și limitează afișarea furnizorilor la potriviri susținute cu persoane juridice. Fișierele originale, baza completă și harta de corespondență a organizațiilor pot conține informații identificabile și rămân private. Rapoartele publice prezintă rezultate agregate. Eșantionul de 32 de rânduri, verificat separat, omite numele și CUI-urile furnizorilor și CUI-urile autorităților.
 
 ## 4. Schema relațională pentru setul final
 
-Vom organiza setul în entități legate prin identificatori. O înregistrare de achiziție reprezintă un rând din sursă; nu este încă deduplicată la nivelul achiziției economice. Instituțiile și firmele sunt organizații, cu roluri de autoritate contractantă sau furnizor în fiecare înregistrare.
+Modelul relațional păstrează câte o înregistrare pentru fiecare rând importat. Organizațiile pot avea rolul de autoritate contractantă sau de furnizor în funcție de înregistrare. Legătura cu sursa se păstrează și pentru rândurile excluse din analiză.
 
 | Entitate | Cheie | Câmpuri și relații principale |
 |---|---|---|
@@ -44,7 +44,7 @@ Vom organiza setul în entități legate prin identificatori. O înregistrare de
 
 O autoritate poate avea multe achiziții; o achiziție poate avea mai mulți furnizori și mai multe poziții, când sursa le identifică. Cantitățile și datele lipsă rămân necompletate. Beneficiarul final nu este dedus din autoritatea contractantă. Modelul detaliat, diagrama și tipurile câmpurilor sunt în [schema documentată](data-model.md) și [schema SQL](../schema/data-model.sql).
 
-Conversiile vor folosi cursul oficial BNR din data achiziției: data contractului sau, la directe, data atribuirii/finalizării, după verificarea sensului în sursă. Pentru zile fără cotație folosim ultimul curs anterior, păstrând ambele date și sursa; când data nu poate fi verificată, conversia rămâne necompletată.
+Conversia în euro acceptă doar cotații BNR din ziua tranzacției sau din cele șapte zile anterioare. Păstrăm data tranzacției, câmpul din care provine și identificatorii cursurilor utilizate. [Regula de conversie](data-model.md#reproducerea-versiunii-private) explică diferența dintre recalcularea cu toate arhivele și reproducerea versiunii private.
 
 Trei exemple reale din [eșantionul relațional](data-sample-normalized.json); ID-urile `sample-...` sunt referințe tehnice provizorii. Autoritățile și sursele referite se găsesc în entitățile separate din același fișier:
 
@@ -54,20 +54,12 @@ Trei exemple reale din [eșantionul relațional](data-sample-normalized.json); I
 {"record_id":"sample-record-0017","authority_id":"sample-org-0017","record_type":"direct_purchase","procurement_reference":"DA25231029","title":"Achizitie aparat aerosoli","cpv_code":"24959100-2","cpv_scheme_version":"unknown","amount_source":"137","currency_source":"RON","source_resource_id":"3e827637-6aba-4b47-85c9-e09f05c71057"}
 ```
 
-Cele 32 de rânduri reale sunt disponibile și în [CSV](data-sample.csv), ca vedere tabelară pentru checkpoint. Exemplul relațional conține 32 de înregistrări, 32 de organizații provizorii, 31 de coduri CPV și 4 surse. Furnizorii, pozițiile și conversiile sunt necompletate în acest exemplu. Transformarea întregului import în modelul relațional urmează să fie realizată; datele originale rămân disponibile pentru verificare.
+[Eșantionul CSV](data-sample.csv) include câte opt rânduri din patru extrase, contracte din 2007, contracte subsecvente din 2016, achiziții directe din 2020 și contracte publicate din 2025. Exemplul relațional cuprinde 32 de înregistrări, 32 de organizații provizorii, 31 de coduri CPV și patru surse. Exemplul nu completează furnizorii, pozițiile și conversiile.
 
 ## 5. Cum demonstrăm utilitatea?
 
-La final, ne propunem să demonstrăm că datasetul poate susține următoarele analize și modele, în funcție de calitatea și disponibilitatea datelor:
+Pentru `dataset-v1` putem reproduce numărul de rânduri eligibile, conversiile în euro și rezultatele verificărilor. [Ghidul de reproducere](../README.md#rebuild-dataset-v1-locally) descrie pașii și comparația cu cele patru tabele ale versiunii private.
 
-- **Predicția prețurilor:** estimarea valorii unor achiziții comparabile, pornind de la caracteristicile disponibile.
-- **Detectarea anomaliilor:** identificarea valorilor neobișnuite pentru achiziții comparabile.
-- **Estimarea cheltuielilor:** prognoza cheltuielilor viitoare pe categorii sau instituții, folosind serii istorice.
-- **Analiza furnizorilor:** explorarea relațiilor dintre instituții și firmele câștigătoare, inclusiv prin grafuri.
-- **Clasificarea produselor și serviciilor:** clasificarea automată a descrierilor, de exemplu după categorii CPV.
+[Demonstrația pentru hârtie A4](../rag/APP.md) arată de ce două valori totale nu sunt suficiente pentru o comparație pe unitate. Fișele de demonstrație provin din extinderea din 2026. Ele completează exemplul de utilizare și nu intră în totalurile raportate pentru 2007–2025.
 
-O extensie a analizei furnizorilor este investigarea legăturilor dintre firmele câștigătoare și persoane cu funcții publice, folosind surse suplimentare verificate. O legătură sau o valoare neobișnuită indică necesitatea unei verificări, dar nu dovedește existența unei nereguli. Pentru predicții și comparații de preț, vom evalua dacă există suficiente informații despre cantități și caracteristicile achizițiilor.
-
-Pentru a arăta utilitatea la final, vom realiza cel puțin o analiză pe datele armonizate și îi vom evalua rezultatele față de un reper potrivit; de exemplu, pentru detectarea anomaliilor, vom verifica manual un eșantion de achiziții semnalate.
-
-[Eșantionul CSV](data-sample.csv) atașat are **32 de rânduri reale**, câte 8 din fiecare dintre patru extrase: contracte din 2007, contracte subsecvente din 2016, achiziții directe din 2020 și contracte publicate din 2025. Include 32 de autorități și 31 de coduri CPV distincte.
+Analizele viitoare pot aborda prețurile unitare sau relațiile dintre autorități și furnizori. Pentru comparațiile de preț trebuie verificate cantitățile, unitățile de măsură și caracteristicile produselor. O valoare neobișnuită justifică o verificare suplimentară și nu dovedește existența unei nereguli.
